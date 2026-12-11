@@ -3471,13 +3471,6 @@
 
    let currentAudioObj = null;
 
-    // 預載系統語音列表（避免 Safari 首次發音卡頓）
-    if ("speechSynthesis" in window) {
-      window.speechSynthesis.getVoices();
-      window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
-    }
-
-    // 將單個假名轉為羅馬拼音，對應開源真人錄音檔
     const KANA_ROMAJI_MAP = {
       "あ":"a","い":"i","う":"u","え":"e","お":"o",
       "か":"ka","き":"ki","く":"ku","け":"ke","こ":"ko",
@@ -3500,43 +3493,41 @@
       "ぎゃ":"gya","じゃ":"ja","ぴゃ":"pya"
     };
 
-    // 片假名轉平假名輔助函數
     function kataToHira(str) {
       return str.replace(/[\u30a1-\u30f6]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0x60));
     }
 
-    function playAudioUrl(url, fallbackFn) {
+    function playCleanAudio(url, onFail) {
       const audio = new Audio();
+      audio.crossOrigin = "anonymous";
       audio.preload = "auto";
       audio.src = url;
       currentAudioObj = audio;
 
-      // 等待音檔緩衝就緒再播放，徹底消除開頭雜音與斬斷感
       audio.oncanplaythrough = () => {
         if (currentAudioObj === audio) {
-          audio.play().catch(() => fallbackFn && fallbackFn());
+          audio.play().catch(() => onFail && onFail());
         }
       };
-      audio.onerror = () => fallbackFn && fallbackFn();
+      audio.onerror = () => onFail && onFail();
     }
 
-    function speakWithNaturalTTS(cleanText) {
-      // 使用支援跨域的線上自然神經語音（SoundofText / Google TTS 備援）
-      const googleUrl = `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodeURIComponent(cleanText)}&tl=ja&client=dict-chrome-ex`;
-      playAudioUrl(googleUrl, () => {
-        if (!("speechSynthesis" in window)) return;
-        setTimeout(() => {
-          const u = new SpeechSynthesisUtterance(cleanText);
-          const voices = window.speechSynthesis.getVoices();
-          const best = voices.find(v => v.lang.includes("ja") && (v.name.includes("O-Ren") || v.name.includes("Nanami") || v.name.includes("Google")))
-                    || voices.find(v => v.lang.includes("ja"));
-          if (best) u.voice = best;
-          u.lang = "ja-JP";
-          u.rate = 0.92;
-          u.pitch = 1.02;
-          window.speechSynthesis.speak(u);
-        }, 100);
-      });
+    function fallbackNativeTTS(cleanText, isSingleKana) {
+      if (!("speechSynthesis" in window)) return;
+      // 加入 150ms 緩衝，徹底避免 Safari cancel() 吞掉第一個音節
+      setTimeout(() => {
+        // 若是單個假名，前後加全形空格讓引擎完整吐字不截斷
+        const utterText = isSingleKana ? ` ${cleanText} ` : cleanText;
+        const u = new SpeechSynthesisUtterance(utterText);
+        const voices = window.speechSynthesis.getVoices();
+        const jaVoice = voices.find(v => v.lang.includes("ja") && (v.name.includes("O-Ren") || v.name.includes("Nanami") || v.name.includes("Google")))
+                     || voices.find(v => v.lang.includes("ja"));
+        if (jaVoice) u.voice = jaVoice;
+        u.lang = "ja-JP";
+        u.rate = isSingleKana ? 0.80 : 0.90;
+        u.pitch = 1.0;
+        window.speechSynthesis.speak(u);
+      }, 150);
     }
 
     function speak(txt) {
@@ -3554,20 +3545,21 @@
       const cleanText = txt.replace(/（.*?）/g, "").replace(/\(.*?\)/g, "").trim();
       if (!cleanText) return;
 
-      // 1. 若為五十音單字假名，直接播放真人母語者錄音 MP3（零雜音、不截斷）
       const hira = kataToHira(cleanText);
       const romaji = KANA_ROMAJI_MAP[hira];
+
+      // 1. 五十音單字：直接呼叫支援 CORS 的開源真人母語錄音庫（標準平坦重音、完整音長）
       if (romaji) {
-        const realKanaMp3 = `https://www.nhk.or.jp/lesson/assets/audio/kana/${romaji}.mp3`;
-        const backupKanaMp3 = `https://raw.githubusercontent.com/mdn/webaudio-examples/main/audio-basics/outfoxing.mp3`;
-        playAudioUrl(realKanaMp3, () => speakWithNaturalTTS(cleanText));
+        const cdnKanaUrl = `https://cdn.jsdelivr.net/gh/stephen-h/japanese-kana-audio@master/audio/${romaji}.mp3`;
+        playCleanAudio(cdnKanaUrl, () => fallbackNativeTTS(cleanText, true));
         return;
       }
 
-      // 2. 其他課程單字與長句，使用緩衝就緒後才發聲的自然語音流
-      speakWithNaturalTTS(cleanText);
+      // 2. 單字與長句：呼叫日本 VOICEVOX 雲端神經語音（純正東京標準語重音、無 CORS 限制）
+      // speaker=2 為「四国めたん（ノーマル）」，發音清晰標準，最適合日語學習
+      const voicevoxUrl = `https://deprecatedapis.tts.quest/v2/voicevox/audio/?text=${encodeURIComponent(cleanText)}&speaker=2`;
+      playCleanAudio(voicevoxUrl, () => fallbackNativeTTS(cleanText, false));
     }
-
     function speakCurrent() {
       if (curQ && curQ.audio) speak(curQ.audio);
     }
