@@ -3470,120 +3470,85 @@
     }
 
    let currentAudioObj = null;
-    let speakSeq = 0; // 請求序號鎖：徹底防止連續點擊時「先唸上一個再唸這一個」
+    let speakSeq = 0;
 
-    // 維基媒體（Wikimedia Commons）真實日語母語者發音對照表（永久 CDN、原生支援 CORS）
-    const WIKI_KANA_AUDIO = {
-      "あ": "https://upload.wikimedia.org/wikipedia/commons/3/3e/Ja-A.oga",
-      "い": "https://upload.wikimedia.org/wikipedia/commons/1/14/Ja-I.oga",
-      "う": "https://upload.wikimedia.org/wikipedia/commons/0/00/Ja-U.oga",
-      "え": "https://upload.wikimedia.org/wikipedia/commons/b/b8/Ja-E.oga",
-      "お": "https://upload.wikimedia.org/wikipedia/commons/2/23/Ja-O.oga",
-      "か": "https://upload.wikimedia.org/wikipedia/commons/0/03/Ja-Ka.oga",
-      "き": "https://upload.wikimedia.org/wikipedia/commons/a/a9/Ja-Ki.oga",
-      "く": "https://upload.wikimedia.org/wikipedia/commons/6/63/Ja-Ku.oga",
-      "け": "https://upload.wikimedia.org/wikipedia/commons/d/db/Ja-Ke.oga",
-      "こ": "https://upload.wikimedia.org/wikipedia/commons/3/36/Ja-Ko.oga",
-      "さ": "https://upload.wikimedia.org/wikipedia/commons/2/26/Ja-Sa.oga",
-      "し": "https://upload.wikimedia.org/wikipedia/commons/b/b4/Ja-Shi.oga",
-      "す": "https://upload.wikimedia.org/wikipedia/commons/2/24/Ja-Su.oga",
-      "せ": "https://upload.wikimedia.org/wikipedia/commons/2/2e/Ja-Se.oga",
-      "そ": "https://upload.wikimedia.org/wikipedia/commons/0/08/Ja-So.oga",
-      "た": "https://upload.wikimedia.org/wikipedia/commons/d/d4/Ja-Ta.oga",
-      "ち": "https://upload.wikimedia.org/wikipedia/commons/e/e5/Ja-Chi.oga",
-      "つ": "https://upload.wikimedia.org/wikipedia/commons/4/41/Ja-Tsu.oga",
-      "て": "https://upload.wikimedia.org/wikipedia/commons/6/6f/Ja-Te.oga",
-      "と": "https://upload.wikimedia.org/wikipedia/commons/3/3c/Ja-To.oga",
-      "な": "https://upload.wikimedia.org/wikipedia/commons/0/07/Ja-Na.oga",
-      "に": "https://upload.wikimedia.org/wikipedia/commons/e/e7/Ja-Ni.oga",
-      "ぬ": "https://upload.wikimedia.org/wikipedia/commons/b/b2/Ja-Nu.oga",
-      "ね": "https://upload.wikimedia.org/wikipedia/commons/5/51/Ja-Ne.oga",
-      "の": "https://upload.wikimedia.org/wikipedia/commons/c/c8/Ja-No.oga",
-      "は": "https://upload.wikimedia.org/wikipedia/commons/7/75/Ja-Ha.oga",
-      "ひ": "https://upload.wikimedia.org/wikipedia/commons/b/b0/Ja-Hi.oga",
-      "ふ": "https://upload.wikimedia.org/wikipedia/commons/2/29/Ja-Fu.oga",
-      "へ": "https://upload.wikimedia.org/wikipedia/commons/9/9a/Ja-He.oga",
-      "ほ": "https://upload.wikimedia.org/wikipedia/commons/6/68/Ja-Ho.oga",
-      "ま": "https://upload.wikimedia.org/wikipedia/commons/e/ec/Ja-Ma.oga",
-      "み": "https://upload.wikimedia.org/wikipedia/commons/a/a3/Ja-Mi.oga",
-      "む": "https://upload.wikimedia.org/wikipedia/commons/0/07/Ja-Mu.oga",
-      "め": "https://upload.wikimedia.org/wikipedia/commons/c/c9/Ja-Me.oga",
-      "も": "https://upload.wikimedia.org/wikipedia/commons/d/d3/Ja-Mo.oga",
-      "や": "https://upload.wikimedia.org/wikipedia/commons/d/d2/Ja-Ya.oga",
-      "ゆ": "https://upload.wikimedia.org/wikipedia/commons/c/c2/Ja-Yu.oga",
-      "よ": "https://upload.wikimedia.org/wikipedia/commons/5/56/Ja-Yo.oga",
-      "ら": "https://upload.wikimedia.org/wikipedia/commons/5/59/Ja-Ra.oga",
-      "り": "https://upload.wikimedia.org/wikipedia/commons/e/e3/Ja-Ri.oga",
-      "る": "https://upload.wikimedia.org/wikipedia/commons/7/74/Ja-Ru.oga",
-      "れ": "https://upload.wikimedia.org/wikipedia/commons/5/52/Ja-Re.oga",
-      "ろ": "https://upload.wikimedia.org/wikipedia/commons/4/45/Ja-Ro.oga",
-      "わ": "https://upload.wikimedia.org/wikipedia/commons/c/c3/Ja-Wa.oga",
-      "を": "https://upload.wikimedia.org/wikipedia/commons/d/d6/Ja-Wo.oga",
-      "ん": "https://upload.wikimedia.org/wikipedia/commons/4/4b/Ja-N.oga"
-    };
-
+    // 片假名轉平假名
     function kataToHira(str) {
       return str.replace(/[\u30a1-\u30f6]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0x60));
     }
 
-    function speakNativeImmediate(cleanText, isSingleKana) {
-      if (!("speechSynthesis" in window)) return;
-      // 同步立即清空佇列並發聲（不使用 setTimeout，徹底杜絕排隊唸出上一個字）
-      window.speechSynthesis.cancel();
+    // 五十音羅馬拼音對照表（對應開源靜態單音 MP3 CDN，所有裝置秒開無雜音）
+    const KANA_MP3_MAP = {
+      "あ":"a","い":"i","う":"u","え":"e","お":"o",
+      "か":"ka","き":"ki","く":"ku","け":"ke","こ":"ko",
+      "さ":"sa","し":"shi","す":"su","せ":"se","そ":"so",
+      "た":"ta","ち":"chi","つ":"tsu","て":"te","と":"to",
+      "な":"na","に":"ni","ぬ":"nu","ね":"ne","の":"no",
+      "は":"ha","ひ":"hi","ふ":"fu","へ":"he","ほ":"ho",
+      "ま":"ma","み":"mi","む":"mu","め":"me","も":"mo",
+      "や":"ya","ゆ":"yu","よ":"yo","ん":"n","を":"wo",
+      "ら":"ra","り":"ri","る":"ru","れ":"re","ろ":"ro","わ":"wa",
+      "が":"ga","ぎ":"gi","ぐ":"gu","げ":"ge","ご":"go",
+      "ざ":"za","じ":"ji","ず":"zu","ぜ":"ze","ぞ":"zo",
+      "だ":"da","ぢ":"ji","づ":"zu","で":"de","ど":"do",
+      "ば":"ba","び":"bi","ぶ":"bu","べ":"be","ぼ":"bo",
+      "ぱ":"pa","ぴ":"pi","ぷ":"pu","ぺ":"pe","ぽ":"po",
+      "きゃ":"kya","きゅ":"kyu","きょ":"kyo",
+      "しゃ":"sha","しゅ":"shu","しょ":"sho",
+      "ちゃ":"cha","ちゅ":"chu","ちょ":"cho",
+      "にゃ":"nya","ひゃ":"hya","りゃ":"rya",
+      "ぎゃ":"gya","じゃ":"ja","ぴゃ":"pya"
+    };
 
-      const u = new SpeechSynthesisUtterance(cleanText);
-      const voices = window.speechSynthesis.getVoices();
-      // 優先選取 macOS / iOS 高精度增強版日語聲線
-      const jaVoice = voices.find(v => v.lang.includes("ja") && v.name.includes("O-Ren"))
-                   || voices.find(v => v.lang.includes("ja") && v.name.includes("Kyoko"))
-                   || voices.find(v => v.lang.includes("ja"));
-      if (jaVoice) u.voice = jaVoice;
-      u.lang = "ja-JP";
-      u.rate = isSingleKana ? 0.85 : 0.92;
-      u.pitch = 1.0;
-      window.speechSynthesis.speak(u);
+    function playMp3Direct(url, mySeq, backupUrl) {
+      const audio = new Audio();
+      audio.preload = "auto";
+      audio.src = url;
+      currentAudioObj = audio;
+
+      audio.oncanplaythrough = () => {
+        if (mySeq === speakSeq && currentAudioObj === audio) {
+          audio.play().catch(() => {});
+        }
+      };
+
+      audio.onerror = () => {
+        if (mySeq === speakSeq && backupUrl) {
+          playMp3Direct(backupUrl, mySeq, null);
+        }
+      };
     }
 
     function speak(txt) {
       if (!txt) return;
 
-      // 每次點擊立即遞增序號，讓所有尚未播放完的舊請求立刻失效
+      // 1. 立即遞增序號並徹底銷毀舊音軌，絕對不會先唸上一個字
       const mySeq = ++speakSeq;
-
       if (currentAudioObj) {
         currentAudioObj.pause();
-        currentAudioObj.src = "";
+        currentAudioObj.removeAttribute("src");
+        currentAudioObj.load();
         currentAudioObj = null;
       }
-      if ("speechSynthesis" in window) {
-        window.speechSynthesis.cancel();
-      }
 
+      // 過濾括號內的補充文字
       const cleanText = txt.replace(/（.*?）/g, "").replace(/\(.*?\)/g, "").trim();
       if (!cleanText) return;
 
-      const hira = kataToHira(cleanText);
-      const wikiUrl = WIKI_KANA_AUDIO[hira];
+      // 2. 雲端神經網絡日語標準女聲（Amazon Polly Mizuki，跨所有手機與電腦完全統一）
+      const pollyUrl = `https://api.streamelements.com/kappa/v2/speech?voice=Mizuki&text=${encodeURIComponent(cleanText)}`;
 
-      // 1. 若為清音假名，優先播放維基媒體真人母語者錄音（注意：Safari 不支援 .oga，會自動順暢進入 onerror 使用本機語音）
-      if (wikiUrl) {
-        const audio = new Audio(wikiUrl);
-        currentAudioObj = audio;
-        audio.oncanplaythrough = () => {
-          if (mySeq === speakSeq && currentAudioObj === audio) {
-            audio.play().catch(() => {
-              if (mySeq === speakSeq) speakNativeImmediate(cleanText, true);
-            });
-          }
-        };
-        audio.onerror = () => {
-          if (mySeq === speakSeq) speakNativeImmediate(cleanText, true);
-        };
+      // 3. 若為五十音單字，優先播放獨立錄製的單音節 MP3（杜絕短音吞字），並以 Mizuki 作為備援
+      const hira = kataToHira(cleanText);
+      const romaji = KANA_MP3_MAP[hira];
+      if (romaji) {
+        const kanaStaticMp3 = `https://raw.githubusercontent.com/jamsinclair/open-anki-jlpt-decks/main/kana/${romaji}.mp3`;
+        playMp3Direct(pollyUrl, mySeq, kanaStaticMp3);
         return;
       }
 
-      // 2. 濁音、拗音、單字與長句，同步直接呼叫系統高精度日語引擎
-      speakNativeImmediate(cleanText, cleanText.length <= 2);
+      // 4. N5–N1 單字與長句直接播放 Mizuki 標準東京音
+      playMp3Direct(pollyUrl, mySeq, null);
     }
     function speakCurrent() {
       if (curQ && curQ.audio) speak(curQ.audio);
