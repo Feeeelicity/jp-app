@@ -3355,32 +3355,7 @@
       renderHome();
     }
 
-    function buildTeachHTML(course) {
-      let html = "";
-     const extraVocab = (typeof VOCAB_N5_DB !== "undefined" && VOCAB_N5_DB[course.id])
-        ? VOCAB_N5_DB[course.id].map(item => ({
-            jp: item.kanji ? `${item.jp}（${item.kanji}）` : item.jp,
-            meaning: `[${item.pos}] ${item.zh}`
-          }))
-        : [];
-      const vocabList = [...(course.teach.vocab || []), ...extraVocab];
-
-      if (vocabList.length > 0) {
-        html += `<div class="space-y-2">
-          <p class="text-xs font-extrabold text-[#b86b82]">📝 本課核心詞彙（共 ${vocabList.length} 詞，點擊卡片聆聽發音）：</p>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            ${vocabList.map(v => `
-              <button onclick="speak('${v.jp.split("（")[0]}')" class="btn-3d btn-white p-3 text-left flex items-center justify-between">
-                <div>
-                  <div class="font-extrabold text-sm text-gray-800">${v.jp}</div>
-                  <div class="text-xs text-gray-500">${v.meaning}</div>
-                </div>
-                <span class="text-base">🔊</span>
-              </button>
-            `).join("")}
-          </div>
-        </div>`;
-      }
+  
      const extraVocab = (typeof VOCAB_N5_DB !== "undefined" && VOCAB_N5_DB[course.id])
         ? VOCAB_N5_DB[course.id].map(item => ({
             jp: item.kanji ? `${item.jp}（${item.kanji}）` : item.jp,
