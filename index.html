@@ -3469,12 +3469,53 @@
       else startWrongQuiz();
     }
 
+    let cachedJaVoice = null;
+
+    function getBestJapaneseVoice() {
+      if (cachedJaVoice) return cachedJaVoice;
+      const voices = window.speechSynthesis.getVoices();
+      const jaVoices = voices.filter(v => v.lang.includes("ja") || v.lang.includes("JP"));
+      if (jaVoices.length === 0) return null;
+
+      // 優先挑選系統中最自然的日語聲線（macOS / iOS / Edge / Chrome）
+      const preferredNames = [
+        "Nanami",    // Microsoft Edge 自然女聲（極度接近真人）
+        "Keita",     // Microsoft Edge 自然男聲
+        "Google 日本語",
+        "O-Ren",     // macOS 增強版自然女聲
+        "Hattori",   // macOS 增強版自然男聲
+        "Kyoko",     // macOS 標準日語聲線
+        "Otoya"
+      ];
+
+      for (const name of preferredNames) {
+        const found = jaVoices.find(v => v.name.includes(name));
+        if (found) {
+          cachedJaVoice = found;
+          return found;
+        }
+      }
+      cachedJaVoice = jaVoices[0];
+      return cachedJaVoice;
+    }
+
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.onvoiceschanged = () => { cachedJaVoice = null; getBestJapaneseVoice(); };
+    }
+
     function speak(txt) {
       if (!("speechSynthesis" in window) || !txt) return;
       window.speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(txt);
+
+      // 過濾括號內的補充說明，讓朗讀更純粹自然
+      const cleanText = txt.replace(/（.*?）/g, "").replace(/\(.*?\)/g, "").trim();
+      const u = new SpeechSynthesisUtterance(cleanText);
+      const bestVoice = getBestJapaneseVoice();
+      if (bestVoice) u.voice = bestVoice;
+
       u.lang = "ja-JP";
-      u.rate = 0.88;
+      u.rate = 0.92;
+      u.pitch = 1.03;
       window.speechSynthesis.speak(u);
     }
 
