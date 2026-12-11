@@ -72,7 +72,6 @@
 </head>
 <body class="min-h-screen flex flex-col">
 
-  <!-- ==================== 畫面 0：登入／註冊畫面 ==================== -->
 <!-- ==================== 畫面 0：登入／註冊／忘記密碼畫面 ==================== -->
   <div id="view-auth" class="min-h-screen flex items-center justify-center p-4">
     <div class="cute-card max-w-md w-full p-7 space-y-5">
@@ -84,8 +83,8 @@
 
       <!-- 模式切換分頁按鈕 -->
       <div id="auth-tabs" class="grid grid-cols-2 gap-2 bg-[#fdf6f8] p-1.5 rounded-2xl border border-[#edd6dd]">
-        <button id="tab-login" onclick="switchAuthMode('login')" class="btn-3d btn-pink py-2 text-xs">帳號登入</button>
-        <button id="tab-register" onclick="switchAuthMode('register')" class="btn-3d py-2 text-xs text-gray-500">註冊新帳號</button>
+        <button type="button" id="tab-login" onclick="switchAuthMode('login')" class="btn-3d btn-pink py-2 text-xs">帳號登入</button>
+        <button type="button" id="tab-register" onclick="switchAuthMode('register')" class="btn-3d py-2 text-xs text-gray-500">註冊新帳號</button>
       </div>
 
       <!-- 1. 登入表單 -->
@@ -99,32 +98,45 @@
             <label class="block text-xs font-extrabold text-gray-600">登入密碼</label>
             <button type="button" onclick="switchAuthMode('forgot')" class="text-[11px] font-bold text-[#b86b82] hover:underline">忘記密碼？</button>
           </div>
-          <input id="login-pass" type="password" placeholder="請輸入登入密碼" class="w-full text-sm border-2 border-[#f0dce2] rounded-2xl p-3 outline-none focus:border-[#d98ca2]">
+          <div class="relative">
+            <input id="login-pass" type="password" placeholder="請輸入登入密碼" class="w-full text-sm border-2 border-[#f0dce2] rounded-2xl p-3 pr-11 outline-none focus:border-[#d98ca2]">
+            <button type="button" onclick="togglePass('login-pass', this)" class="absolute right-3 top-1/2 -translate-y-1/2 text-base text-gray-400 hover:text-gray-600" title="顯示或隱藏密碼">👁️</button>
+          </div>
         </div>
-        <button id="btn-do-login" onclick="handleLogin()" class="btn-3d btn-pink w-full py-3.5 text-sm mt-1">
+        <button type="button" id="btn-do-login" onclick="handleLogin()" class="btn-3d btn-pink w-full py-3.5 text-sm mt-1">
           ✨ 立即登入並同步進度
         </button>
       </div>
 
-      <!-- 2. 註冊表單（含郵箱綁定與確認密碼） -->
+      <!-- 2. 註冊表單（郵箱輸入兩次 + 密碼輸入兩次 + 顯示密碼） -->
       <div id="form-register" class="hidden space-y-3 text-left">
         <div>
           <label class="block text-xs font-extrabold text-gray-600 mb-1">設定用戶帳號（英文或數字）</label>
-          <input id="reg-user" type="text" placeholder="例如 sakura01（建立後不可更改）" class="w-full text-sm border-2 border-[#f0dce2] rounded-2xl p-3 outline-none focus:border-[#d98ca2]">
+          <input id="reg-user" type="text" placeholder="例如 felicity（3-20位英文或數字）" class="w-full text-sm border-2 border-[#f0dce2] rounded-2xl p-3 outline-none focus:border-[#d98ca2]">
         </div>
         <div>
           <label class="block text-xs font-extrabold text-gray-600 mb-1">綁定電子郵箱（用於找回密碼）</label>
-          <input id="reg-email" type="email" placeholder="請輸入有效電子郵箱（例如 name@example.com）" class="w-full text-sm border-2 border-[#f0dce2] rounded-2xl p-3 outline-none focus:border-[#d98ca2]">
+          <input id="reg-email" type="email" placeholder="請輸入電子郵箱（例如 name@example.com）" class="w-full text-sm border-2 border-[#f0dce2] rounded-2xl p-3 outline-none focus:border-[#d98ca2]">
+        </div>
+        <div>
+          <label class="block text-xs font-extrabold text-gray-600 mb-1">再次確認電子郵箱</label>
+          <input id="reg-email2" type="email" placeholder="請再次輸入相同電子郵箱" class="w-full text-sm border-2 border-[#f0dce2] rounded-2xl p-3 outline-none focus:border-[#d98ca2]">
         </div>
         <div>
           <label class="block text-xs font-extrabold text-gray-600 mb-1">設定登入密碼（至少 4 位字元）</label>
-          <input id="reg-pass" type="password" placeholder="請輸入新密碼" class="w-full text-sm border-2 border-[#f0dce2] rounded-2xl p-3 outline-none focus:border-[#d98ca2]">
+          <div class="relative">
+            <input id="reg-pass" type="password" placeholder="請輸入新密碼" class="w-full text-sm border-2 border-[#f0dce2] rounded-2xl p-3 pr-11 outline-none focus:border-[#d98ca2]">
+            <button type="button" onclick="togglePass('reg-pass', this)" class="absolute right-3 top-1/2 -translate-y-1/2 text-base text-gray-400 hover:text-gray-600" title="顯示或隱藏密碼">👁️</button>
+          </div>
         </div>
         <div>
           <label class="block text-xs font-extrabold text-gray-600 mb-1">再次確認密碼</label>
-          <input id="reg-pass2" type="password" placeholder="請再次輸入相同密碼" class="w-full text-sm border-2 border-[#f0dce2] rounded-2xl p-3 outline-none focus:border-[#d98ca2]">
+          <div class="relative">
+            <input id="reg-pass2" type="password" placeholder="請再次輸入相同密碼" class="w-full text-sm border-2 border-[#f0dce2] rounded-2xl p-3 pr-11 outline-none focus:border-[#d98ca2]">
+            <button type="button" onclick="togglePass('reg-pass2', this)" class="absolute right-3 top-1/2 -translate-y-1/2 text-base text-gray-400 hover:text-gray-600" title="顯示或隱藏密碼">👁️</button>
+          </div>
         </div>
-        <button id="btn-do-register" onclick="handleRegister()" class="btn-3d btn-pink w-full py-3.5 text-sm mt-1">
+        <button type="button" id="btn-do-register" onclick="handleRegister()" class="btn-3d btn-pink w-full py-3.5 text-sm mt-1">
           🌱 完成註冊並開啟學習旅程
         </button>
       </div>
@@ -132,7 +144,7 @@
       <!-- 3. 忘記密碼重設表單 -->
       <div id="form-forgot" class="hidden space-y-3 text-left">
         <div class="bg-[#fdf8fa] border border-[#f0dce2] rounded-2xl p-3 text-xs text-[#8c5264] leading-relaxed">
-          請輸入您的<strong>用戶帳號</strong>與註冊時綁定的<strong>電子郵箱</strong>進行身分核對，驗證通過後即可直接設定新密碼。
+          請輸入您的<strong>用戶帳號</strong>與註冊時綁定的<strong>電子郵箱</strong>進行核對，驗證通過後即可直接設定新密碼。
         </div>
         <div>
           <label class="block text-xs font-extrabold text-gray-600 mb-1">用戶帳號</label>
@@ -144,9 +156,12 @@
         </div>
         <div>
           <label class="block text-xs font-extrabold text-gray-600 mb-1">設定新密碼</label>
-          <input id="reset-newpass" type="password" placeholder="請輸入新的登入密碼（至少 4 位字元）" class="w-full text-sm border-2 border-[#f0dce2] rounded-2xl p-3 outline-none focus:border-[#d98ca2]">
+          <div class="relative">
+            <input id="reset-newpass" type="password" placeholder="請輸入新的登入密碼（至少 4 位字元）" class="w-full text-sm border-2 border-[#f0dce2] rounded-2xl p-3 pr-11 outline-none focus:border-[#d98ca2]">
+            <button type="button" onclick="togglePass('reset-newpass', this)" class="absolute right-3 top-1/2 -translate-y-1/2 text-base text-gray-400 hover:text-gray-600" title="顯示或隱藏密碼">👁️</button>
+          </div>
         </div>
-        <button id="btn-do-reset" onclick="handleResetPassword()" class="btn-3d btn-pink w-full py-3.5 text-sm">
+        <button type="button" id="btn-do-reset" onclick="handleResetPassword()" class="btn-3d btn-pink w-full py-3.5 text-sm">
           🔑 驗證並重設密碼
         </button>
         <button type="button" onclick="switchAuthMode('login')" class="w-full text-center text-xs font-bold text-gray-400 hover:text-gray-600 pt-1">
@@ -160,7 +175,6 @@
       <p id="cloud-status-badge" class="text-[11px] text-gray-400 text-center"></p>
     </div>
   </div>
-
   <!-- ==================== 頂部導航欄（登入後顯示） ==================== -->
   <header id="main-header" class="hidden bg-white/95 backdrop-blur-md border-b border-[#f0e4e8] sticky top-0 z-30 px-4 py-3">
     <div class="max-w-3xl mx-auto flex flex-wrap items-center justify-between gap-2">
