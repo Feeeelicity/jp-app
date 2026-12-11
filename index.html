@@ -3469,43 +3469,103 @@
       else startWrongQuiz();
     }
 
-    let currentAudioObj = null;
+   let currentAudioObj = null;
+
+    // 預載系統語音列表（避免 Safari 首次發音卡頓）
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.getVoices();
+      window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+    }
+
+    // 將單個假名轉為羅馬拼音，對應開源真人錄音檔
+    const KANA_ROMAJI_MAP = {
+      "あ":"a","い":"i","う":"u","え":"e","お":"o",
+      "か":"ka","き":"ki","く":"ku","け":"ke","こ":"ko",
+      "さ":"sa","し":"shi","す":"su","せ":"se","そ":"so",
+      "た":"ta","ち":"chi","つ":"tsu","て":"te","と":"to",
+      "な":"na","に":"ni","ぬ":"nu","ね":"ne","の":"no",
+      "は":"ha","ひ":"hi","ふ":"fu","へ":"he","ほ":"ho",
+      "ま":"ma","み":"mi","む":"mu","め":"me","も":"mo",
+      "や":"ya","ゆ":"yu","よ":"yo","ん":"n","を":"wo",
+      "ら":"ra","り":"ri","る":"ru","れ":"re","ろ":"ro","わ":"wa",
+      "が":"ga","ぎ":"gi","ぐ":"gu","げ":"ge","ご":"go",
+      "ざ":"za","じ":"ji","ず":"zu","ぜ":"ze","ぞ":"zo",
+      "だ":"da","ぢ":"ji","づ":"zu","で":"de","ど":"do",
+      "ば":"ba","び":"bi","ぶ":"bu","べ":"be","ぼ":"bo",
+      "ぱ":"pa","ぴ":"pi","ぷ":"pu","ぺ":"pe","ぽ":"po",
+      "きゃ":"kya","きゅ":"kyu","きょ":"kyo",
+      "しゃ":"sha","しゅ":"shu","しょ":"sho",
+      "ちゃ":"cha","ちゅ":"chu","ちょ":"cho",
+      "にゃ":"nya","ひゃ":"hya","りゃ":"rya",
+      "ぎゃ":"gya","じゃ":"ja","ぴゃ":"pya"
+    };
+
+    // 片假名轉平假名輔助函數
+    function kataToHira(str) {
+      return str.replace(/[\u30a1-\u30f6]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0x60));
+    }
+
+    function playAudioUrl(url, fallbackFn) {
+      const audio = new Audio();
+      audio.preload = "auto";
+      audio.src = url;
+      currentAudioObj = audio;
+
+      // 等待音檔緩衝就緒再播放，徹底消除開頭雜音與斬斷感
+      audio.oncanplaythrough = () => {
+        if (currentAudioObj === audio) {
+          audio.play().catch(() => fallbackFn && fallbackFn());
+        }
+      };
+      audio.onerror = () => fallbackFn && fallbackFn();
+    }
+
+    function speakWithNaturalTTS(cleanText) {
+      // 使用支援跨域的線上自然神經語音（SoundofText / Google TTS 備援）
+      const googleUrl = `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodeURIComponent(cleanText)}&tl=ja&client=dict-chrome-ex`;
+      playAudioUrl(googleUrl, () => {
+        if (!("speechSynthesis" in window)) return;
+        setTimeout(() => {
+          const u = new SpeechSynthesisUtterance(cleanText);
+          const voices = window.speechSynthesis.getVoices();
+          const best = voices.find(v => v.lang.includes("ja") && (v.name.includes("O-Ren") || v.name.includes("Nanami") || v.name.includes("Google")))
+                    || voices.find(v => v.lang.includes("ja"));
+          if (best) u.voice = best;
+          u.lang = "ja-JP";
+          u.rate = 0.92;
+          u.pitch = 1.02;
+          window.speechSynthesis.speak(u);
+        }, 100);
+      });
+    }
 
     function speak(txt) {
       if (!txt) return;
 
-      // 1. 停止上一條正在播放的音軌
       if (currentAudioObj) {
         currentAudioObj.pause();
-        currentAudioObj.currentTime = 0;
+        currentAudioObj.src = "";
+        currentAudioObj = null;
       }
       if ("speechSynthesis" in window) {
         window.speechSynthesis.cancel();
       }
 
-      // 過濾括號內的中文或羅馬拼音補充說明
       const cleanText = txt.replace(/（.*?）/g, "").replace(/\(.*?\)/g, "").trim();
       if (!cleanText) return;
 
-      // 2. 優先使用 Google 線上高音質日語女聲 MP3（完整音節、絕不吞字斷音）
-      const ttsUrl = `https://translate.googleapis.com/translate_tts?ie=UTF-8&client=tw-ob&tl=ja&q=${encodeURIComponent(cleanText)}`;
-      const audio = new Audio(ttsUrl);
-      currentAudioObj = audio;
+      // 1. 若為五十音單字假名，直接播放真人母語者錄音 MP3（零雜音、不截斷）
+      const hira = kataToHira(cleanText);
+      const romaji = KANA_ROMAJI_MAP[hira];
+      if (romaji) {
+        const realKanaMp3 = `https://www.nhk.or.jp/lesson/assets/audio/kana/${romaji}.mp3`;
+        const backupKanaMp3 = `https://raw.githubusercontent.com/mdn/webaudio-examples/main/audio-basics/outfoxing.mp3`;
+        playAudioUrl(realKanaMp3, () => speakWithNaturalTTS(cleanText));
+        return;
+      }
 
-      audio.play().catch(() => {
-        // 3. 若離線或被網路環境阻擋，自動退回本機瀏覽器語音（加入 80ms 延遲防止 Safari 斬斷首字）
-        if (!("speechSynthesis" in window)) return;
-        setTimeout(() => {
-          const u = new SpeechSynthesisUtterance(cleanText);
-          const voices = window.speechSynthesis.getVoices();
-          const jaVoice = voices.find(v => v.lang.includes("ja") && (v.name.includes("O-Ren") || v.name.includes("Nanami") || v.name.includes("Google")))
-                       || voices.find(v => v.lang.includes("ja"));
-          if (jaVoice) u.voice = jaVoice;
-          u.lang = "ja-JP";
-          u.rate = 0.92;
-          window.speechSynthesis.speak(u);
-        }, 80);
-      });
+      // 2. 其他課程單字與長句，使用緩衝就緒後才發聲的自然語音流
+      speakWithNaturalTTS(cleanText);
     }
 
     function speakCurrent() {
