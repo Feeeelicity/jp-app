@@ -73,32 +73,91 @@
 <body class="min-h-screen flex flex-col">
 
   <!-- ==================== 畫面 0：登入／註冊畫面 ==================== -->
+<!-- ==================== 畫面 0：登入／註冊／忘記密碼畫面 ==================== -->
   <div id="view-auth" class="min-h-screen flex items-center justify-center p-4">
-    <div class="cute-card max-w-md w-full p-7 space-y-5 text-center">
-      <div class="text-4xl">🐰🌸</div>
-      <div>
+    <div class="cute-card max-w-md w-full p-7 space-y-5">
+      <div class="text-center space-y-1">
+        <div class="text-4xl">🐰🌸</div>
         <h1 class="text-2xl font-extrabold text-[#b86b82]">歡迎來到櫻花日語屋</h1>
-        <p class="text-xs text-gray-400 mt-1">五十音全表・大家的日本語・藍紅綠寶書・N5 至 N1</p>
+        <p class="text-xs text-gray-400">五十音全表・大家的日本語・藍紅綠寶書・N5 至 N1</p>
       </div>
 
-      <div class="space-y-3 text-left">
-        <div>
-          <label class="block text-xs font-extrabold text-gray-600 mb-1">用戶帳號（英文或數字，例如 sakura01）</label>
-          <input id="auth-user" type="text" placeholder="請輸入您的專屬帳號名稱" class="w-full text-sm border-2 border-[#f0dce2] rounded-2xl p-3 outline-none focus:border-[#d98ca2]">
-        </div>
-        <div>
-          <label class="block text-xs font-extrabold text-gray-600 mb-1">登入密碼</label>
-          <input id="auth-pass" type="password" placeholder="請輸入密碼（新帳號將自動註冊）" class="w-full text-sm border-2 border-[#f0dce2] rounded-2xl p-3 outline-none focus:border-[#d98ca2]">
-        </div>
+      <!-- 模式切換分頁按鈕 -->
+      <div id="auth-tabs" class="grid grid-cols-2 gap-2 bg-[#fdf6f8] p-1.5 rounded-2xl border border-[#edd6dd]">
+        <button id="tab-login" onclick="switchAuthMode('login')" class="btn-3d btn-pink py-2 text-xs">帳號登入</button>
+        <button id="tab-register" onclick="switchAuthMode('register')" class="btn-3d py-2 text-xs text-gray-500">註冊新帳號</button>
       </div>
 
-      <p id="auth-msg" class="hidden text-xs font-bold text-rose-500"></p>
+      <!-- 1. 登入表單 -->
+      <div id="form-login" class="space-y-3.5 text-left">
+        <div>
+          <label class="block text-xs font-extrabold text-gray-600 mb-1">用戶帳號</label>
+          <input id="login-user" type="text" placeholder="請輸入您的用戶帳號（例如 sakura01）" class="w-full text-sm border-2 border-[#f0dce2] rounded-2xl p-3 outline-none focus:border-[#d98ca2]">
+        </div>
+        <div>
+          <div class="flex justify-between items-center mb-1">
+            <label class="block text-xs font-extrabold text-gray-600">登入密碼</label>
+            <button type="button" onclick="switchAuthMode('forgot')" class="text-[11px] font-bold text-[#b86b82] hover:underline">忘記密碼？</button>
+          </div>
+          <input id="login-pass" type="password" placeholder="請輸入登入密碼" class="w-full text-sm border-2 border-[#f0dce2] rounded-2xl p-3 outline-none focus:border-[#d98ca2]">
+        </div>
+        <button id="btn-do-login" onclick="handleLogin()" class="btn-3d btn-pink w-full py-3.5 text-sm mt-1">
+          ✨ 立即登入並同步進度
+        </button>
+      </div>
 
-      <button id="auth-submit-btn" onclick="handleLogin()" class="btn-3d btn-pink w-full py-3.5 text-base">
-        ✨ 登入 / 註冊並開始學習
-      </button>
+      <!-- 2. 註冊表單（含郵箱綁定與確認密碼） -->
+      <div id="form-register" class="hidden space-y-3 text-left">
+        <div>
+          <label class="block text-xs font-extrabold text-gray-600 mb-1">設定用戶帳號（英文或數字）</label>
+          <input id="reg-user" type="text" placeholder="例如 sakura01（建立後不可更改）" class="w-full text-sm border-2 border-[#f0dce2] rounded-2xl p-3 outline-none focus:border-[#d98ca2]">
+        </div>
+        <div>
+          <label class="block text-xs font-extrabold text-gray-600 mb-1">綁定電子郵箱（用於找回密碼）</label>
+          <input id="reg-email" type="email" placeholder="請輸入有效電子郵箱（例如 name@example.com）" class="w-full text-sm border-2 border-[#f0dce2] rounded-2xl p-3 outline-none focus:border-[#d98ca2]">
+        </div>
+        <div>
+          <label class="block text-xs font-extrabold text-gray-600 mb-1">設定登入密碼（至少 4 位字元）</label>
+          <input id="reg-pass" type="password" placeholder="請輸入新密碼" class="w-full text-sm border-2 border-[#f0dce2] rounded-2xl p-3 outline-none focus:border-[#d98ca2]">
+        </div>
+        <div>
+          <label class="block text-xs font-extrabold text-gray-600 mb-1">再次確認密碼</label>
+          <input id="reg-pass2" type="password" placeholder="請再次輸入相同密碼" class="w-full text-sm border-2 border-[#f0dce2] rounded-2xl p-3 outline-none focus:border-[#d98ca2]">
+        </div>
+        <button id="btn-do-register" onclick="handleRegister()" class="btn-3d btn-pink w-full py-3.5 text-sm mt-1">
+          🌱 完成註冊並開啟學習旅程
+        </button>
+      </div>
 
-      <p id="cloud-status-badge" class="text-[11px] text-gray-400"></p>
+      <!-- 3. 忘記密碼重設表單 -->
+      <div id="form-forgot" class="hidden space-y-3 text-left">
+        <div class="bg-[#fdf8fa] border border-[#f0dce2] rounded-2xl p-3 text-xs text-[#8c5264] leading-relaxed">
+          請輸入您的<strong>用戶帳號</strong>與註冊時綁定的<strong>電子郵箱</strong>進行身分核對，驗證通過後即可直接設定新密碼。
+        </div>
+        <div>
+          <label class="block text-xs font-extrabold text-gray-600 mb-1">用戶帳號</label>
+          <input id="reset-user" type="text" placeholder="請輸入您的用戶帳號" class="w-full text-sm border-2 border-[#f0dce2] rounded-2xl p-3 outline-none focus:border-[#d98ca2]">
+        </div>
+        <div>
+          <label class="block text-xs font-extrabold text-gray-600 mb-1">註冊時綁定的電子郵箱</label>
+          <input id="reset-email" type="email" placeholder="請輸入綁定的電子郵箱" class="w-full text-sm border-2 border-[#f0dce2] rounded-2xl p-3 outline-none focus:border-[#d98ca2]">
+        </div>
+        <div>
+          <label class="block text-xs font-extrabold text-gray-600 mb-1">設定新密碼</label>
+          <input id="reset-newpass" type="password" placeholder="請輸入新的登入密碼（至少 4 位字元）" class="w-full text-sm border-2 border-[#f0dce2] rounded-2xl p-3 outline-none focus:border-[#d98ca2]">
+        </div>
+        <button id="btn-do-reset" onclick="handleResetPassword()" class="btn-3d btn-pink w-full py-3.5 text-sm">
+          🔑 驗證並重設密碼
+        </button>
+        <button type="button" onclick="switchAuthMode('login')" class="w-full text-center text-xs font-bold text-gray-400 hover:text-gray-600 pt-1">
+          ← 返回登入畫面
+        </button>
+      </div>
+
+      <!-- 統一狀態與錯誤提示框 -->
+      <div id="auth-msg" class="hidden rounded-2xl p-3 text-xs font-bold text-center"></div>
+
+      <p id="cloud-status-badge" class="text-[11px] text-gray-400 text-center"></p>
     </div>
   </div>
 
