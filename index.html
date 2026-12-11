@@ -3469,14 +3469,15 @@
       else startWrongQuiz();
     }
 
-   let currentAudioObj = null;
+// 全域單一固定音訊播放器（避免 Safari 重複建立/銷毀 Audio 導致第二次點擊無聲）
+    const globalPlayer = new Audio();
+    globalPlayer.preload = "auto";
     let speakSeq = 0;
 
     function kataToHira(str) {
       return str.replace(/[\u30a1-\u30f6]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0x60));
     }
 
-    // 1. 真正的開源真人錄音五十音 MP3（託管於 jsDelivr 全球 CDN，100% 有效且支援所有瀏覽器）
     const REAL_KANA_CDN = "https://cdn.jsdelivr.net/gh/nihongoresources/kana-audio@master/mp3";
     const KANA_ROMAJI_MAP = {
       "あ":"a","い":"i","う":"u","え":"e","お":"o",
@@ -3500,7 +3501,6 @@
       "ぎゃ":"gya","じゃ":"ja","ぴゃ":"pya"
     };
 
-    // 2. 常見純平假名單字／句子重音修正字典（把純平假名還原成漢字，讓語音引擎讀出正確東京重音）
     const ACCENT_KANJI_FIX = {
       "あめ": "雨",
       "はし": "箸",
@@ -3528,22 +3528,6 @@
       "いまあめがふっています。": "今雨が降っています。"
     };
 
-    function playUrlWithFallback(url, mySeq, fallbackFn) {
-      const audio = new Audio();
-      audio.preload = "auto";
-      audio.src = url;
-      currentAudioObj = audio;
-
-      audio.oncanplaythrough = () => {
-        if (mySeq === speakSeq && currentAudioObj === audio) {
-          audio.play().catch(() => fallbackFn && fallbackFn());
-        }
-      };
-      audio.onerror = () => {
-        if (mySeq === speakSeq && fallbackFn) fallbackFn();
-      };
-    }
-
     function speakBrowserFallback(textToSpeak, mySeq) {
       if (mySeq !== speakSeq || !("speechSynthesis" in window)) return;
       window.speechSynthesis.cancel();
@@ -3558,16 +3542,26 @@
       window.speechSynthesis.speak(u);
     }
 
+    function playOnGlobalPlayer(url, fallbackText, mySeq) {
+      globalPlayer.pause();
+      globalPlayer.currentTime = 0;
+      globalPlayer.onerror = () => {
+        if (mySeq === speakSeq) speakBrowserFallback(fallbackText, mySeq);
+      };
+      globalPlayer.src = url;
+      // 在點擊事件內直接同步呼叫 play()，徹底解決第二次點擊無聲問題
+      const playPromise = globalPlayer.play();
+      if (playPromise !== undefined) {
+        playPromise.catch(() => {
+          if (mySeq === speakSeq) speakBrowserFallback(fallbackText, mySeq);
+        });
+      }
+    }
+
     function speak(txt) {
       if (!txt) return;
-
       const mySeq = ++speakSeq;
-      if (currentAudioObj) {
-        currentAudioObj.pause();
-        currentAudioObj.removeAttribute("src");
-        currentAudioObj.load();
-        currentAudioObj = null;
-      }
+
       if ("speechSynthesis" in window) {
         window.speechSynthesis.cancel();
       }
@@ -3575,21 +3569,18 @@
       const cleanText = txt.replace(/（.*?）/g, "").replace(/\(.*?\)/g, "").trim();
       if (!cleanText) return;
 
-      // 優先檢查是否為五十音單字，直接播放真人錄音 MP3（100% 真人母語發音，不經合成）
       const hira = kataToHira(cleanText);
       const romaji = KANA_ROMAJI_MAP[hira];
+
       if (romaji) {
         const mp3Url = `${REAL_KANA_CDN}/${romaji}.mp3`;
-        playUrlWithFallback(mp3Url, mySeq, () => speakBrowserFallback(cleanText, mySeq));
+        playOnGlobalPlayer(mp3Url, cleanText, mySeq);
         return;
       }
 
-      // 單字與長句：先透過字典還原漢字，確保語音引擎抓取正確的東京標準重音
       const naturalText = ACCENT_KANJI_FIX[cleanText] || cleanText;
-
-      // 呼叫支援 CORS 的 Google Translate 字典標準發音接口
       const dictTtsUrl = `https://translate.googleapis.com/translate_tts?ie=UTF-8&client=gtx&tl=ja&q=${encodeURIComponent(naturalText)}`;
-      playUrlWithFallback(dictTtsUrl, mySeq, () => speakBrowserFallback(naturalText, mySeq));
+      playOnGlobalPlayer(dictTtsUrl, naturalText, mySeq);
     }
     function speakCurrent() {
       if (curQ && curQ.audio) speak(curQ.audio);
