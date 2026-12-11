@@ -3470,68 +3470,85 @@
     }
 
    let currentAudioObj = null;
+    let speakSeq = 0; // 請求序號鎖：徹底防止連續點擊時「先唸上一個再唸這一個」
 
-    const KANA_ROMAJI_MAP = {
-      "あ":"a","い":"i","う":"u","え":"e","お":"o",
-      "か":"ka","き":"ki","く":"ku","け":"ke","こ":"ko",
-      "さ":"sa","し":"shi","す":"su","せ":"se","そ":"so",
-      "た":"ta","ち":"chi","つ":"tsu","て":"te","と":"to",
-      "な":"na","に":"ni","ぬ":"nu","ね":"ne","の":"no",
-      "は":"ha","ひ":"hi","ふ":"fu","へ":"he","ほ":"ho",
-      "ま":"ma","み":"mi","む":"mu","め":"me","も":"mo",
-      "や":"ya","ゆ":"yu","よ":"yo","ん":"n","を":"wo",
-      "ら":"ra","り":"ri","る":"ru","れ":"re","ろ":"ro","わ":"wa",
-      "が":"ga","ぎ":"gi","ぐ":"gu","げ":"ge","ご":"go",
-      "ざ":"za","じ":"ji","ず":"zu","ぜ":"ze","ぞ":"zo",
-      "だ":"da","ぢ":"ji","づ":"zu","で":"de","ど":"do",
-      "ば":"ba","び":"bi","ぶ":"bu","べ":"be","ぼ":"bo",
-      "ぱ":"pa","ぴ":"pi","ぷ":"pu","ぺ":"pe","ぽ":"po",
-      "きゃ":"kya","きゅ":"kyu","きょ":"kyo",
-      "しゃ":"sha","しゅ":"shu","しょ":"sho",
-      "ちゃ":"cha","ちゅ":"chu","ちょ":"cho",
-      "にゃ":"nya","ひゃ":"hya","りゃ":"rya",
-      "ぎゃ":"gya","じゃ":"ja","ぴゃ":"pya"
+    // 維基媒體（Wikimedia Commons）真實日語母語者發音對照表（永久 CDN、原生支援 CORS）
+    const WIKI_KANA_AUDIO = {
+      "あ": "https://upload.wikimedia.org/wikipedia/commons/3/3e/Ja-A.oga",
+      "い": "https://upload.wikimedia.org/wikipedia/commons/1/14/Ja-I.oga",
+      "う": "https://upload.wikimedia.org/wikipedia/commons/0/00/Ja-U.oga",
+      "え": "https://upload.wikimedia.org/wikipedia/commons/b/b8/Ja-E.oga",
+      "お": "https://upload.wikimedia.org/wikipedia/commons/2/23/Ja-O.oga",
+      "か": "https://upload.wikimedia.org/wikipedia/commons/0/03/Ja-Ka.oga",
+      "き": "https://upload.wikimedia.org/wikipedia/commons/a/a9/Ja-Ki.oga",
+      "く": "https://upload.wikimedia.org/wikipedia/commons/6/63/Ja-Ku.oga",
+      "け": "https://upload.wikimedia.org/wikipedia/commons/d/db/Ja-Ke.oga",
+      "こ": "https://upload.wikimedia.org/wikipedia/commons/3/36/Ja-Ko.oga",
+      "さ": "https://upload.wikimedia.org/wikipedia/commons/2/26/Ja-Sa.oga",
+      "し": "https://upload.wikimedia.org/wikipedia/commons/b/b4/Ja-Shi.oga",
+      "す": "https://upload.wikimedia.org/wikipedia/commons/2/24/Ja-Su.oga",
+      "せ": "https://upload.wikimedia.org/wikipedia/commons/2/2e/Ja-Se.oga",
+      "そ": "https://upload.wikimedia.org/wikipedia/commons/0/08/Ja-So.oga",
+      "た": "https://upload.wikimedia.org/wikipedia/commons/d/d4/Ja-Ta.oga",
+      "ち": "https://upload.wikimedia.org/wikipedia/commons/e/e5/Ja-Chi.oga",
+      "つ": "https://upload.wikimedia.org/wikipedia/commons/4/41/Ja-Tsu.oga",
+      "て": "https://upload.wikimedia.org/wikipedia/commons/6/6f/Ja-Te.oga",
+      "と": "https://upload.wikimedia.org/wikipedia/commons/3/3c/Ja-To.oga",
+      "な": "https://upload.wikimedia.org/wikipedia/commons/0/07/Ja-Na.oga",
+      "に": "https://upload.wikimedia.org/wikipedia/commons/e/e7/Ja-Ni.oga",
+      "ぬ": "https://upload.wikimedia.org/wikipedia/commons/b/b2/Ja-Nu.oga",
+      "ね": "https://upload.wikimedia.org/wikipedia/commons/5/51/Ja-Ne.oga",
+      "の": "https://upload.wikimedia.org/wikipedia/commons/c/c8/Ja-No.oga",
+      "は": "https://upload.wikimedia.org/wikipedia/commons/7/75/Ja-Ha.oga",
+      "ひ": "https://upload.wikimedia.org/wikipedia/commons/b/b0/Ja-Hi.oga",
+      "ふ": "https://upload.wikimedia.org/wikipedia/commons/2/29/Ja-Fu.oga",
+      "へ": "https://upload.wikimedia.org/wikipedia/commons/9/9a/Ja-He.oga",
+      "ほ": "https://upload.wikimedia.org/wikipedia/commons/6/68/Ja-Ho.oga",
+      "ま": "https://upload.wikimedia.org/wikipedia/commons/e/ec/Ja-Ma.oga",
+      "み": "https://upload.wikimedia.org/wikipedia/commons/a/a3/Ja-Mi.oga",
+      "む": "https://upload.wikimedia.org/wikipedia/commons/0/07/Ja-Mu.oga",
+      "め": "https://upload.wikimedia.org/wikipedia/commons/c/c9/Ja-Me.oga",
+      "も": "https://upload.wikimedia.org/wikipedia/commons/d/d3/Ja-Mo.oga",
+      "や": "https://upload.wikimedia.org/wikipedia/commons/d/d2/Ja-Ya.oga",
+      "ゆ": "https://upload.wikimedia.org/wikipedia/commons/c/c2/Ja-Yu.oga",
+      "よ": "https://upload.wikimedia.org/wikipedia/commons/5/56/Ja-Yo.oga",
+      "ら": "https://upload.wikimedia.org/wikipedia/commons/5/59/Ja-Ra.oga",
+      "り": "https://upload.wikimedia.org/wikipedia/commons/e/e3/Ja-Ri.oga",
+      "る": "https://upload.wikimedia.org/wikipedia/commons/7/74/Ja-Ru.oga",
+      "れ": "https://upload.wikimedia.org/wikipedia/commons/5/52/Ja-Re.oga",
+      "ろ": "https://upload.wikimedia.org/wikipedia/commons/4/45/Ja-Ro.oga",
+      "わ": "https://upload.wikimedia.org/wikipedia/commons/c/c3/Ja-Wa.oga",
+      "を": "https://upload.wikimedia.org/wikipedia/commons/d/d6/Ja-Wo.oga",
+      "ん": "https://upload.wikimedia.org/wikipedia/commons/4/4b/Ja-N.oga"
     };
 
     function kataToHira(str) {
       return str.replace(/[\u30a1-\u30f6]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0x60));
     }
 
-    function playCleanAudio(url, onFail) {
-      const audio = new Audio();
-      audio.crossOrigin = "anonymous";
-      audio.preload = "auto";
-      audio.src = url;
-      currentAudioObj = audio;
-
-      audio.oncanplaythrough = () => {
-        if (currentAudioObj === audio) {
-          audio.play().catch(() => onFail && onFail());
-        }
-      };
-      audio.onerror = () => onFail && onFail();
-    }
-
-    function fallbackNativeTTS(cleanText, isSingleKana) {
+    function speakNativeImmediate(cleanText, isSingleKana) {
       if (!("speechSynthesis" in window)) return;
-      // 加入 150ms 緩衝，徹底避免 Safari cancel() 吞掉第一個音節
-      setTimeout(() => {
-        // 若是單個假名，前後加全形空格讓引擎完整吐字不截斷
-        const utterText = isSingleKana ? ` ${cleanText} ` : cleanText;
-        const u = new SpeechSynthesisUtterance(utterText);
-        const voices = window.speechSynthesis.getVoices();
-        const jaVoice = voices.find(v => v.lang.includes("ja") && (v.name.includes("O-Ren") || v.name.includes("Nanami") || v.name.includes("Google")))
-                     || voices.find(v => v.lang.includes("ja"));
-        if (jaVoice) u.voice = jaVoice;
-        u.lang = "ja-JP";
-        u.rate = isSingleKana ? 0.80 : 0.90;
-        u.pitch = 1.0;
-        window.speechSynthesis.speak(u);
-      }, 150);
+      // 同步立即清空佇列並發聲（不使用 setTimeout，徹底杜絕排隊唸出上一個字）
+      window.speechSynthesis.cancel();
+
+      const u = new SpeechSynthesisUtterance(cleanText);
+      const voices = window.speechSynthesis.getVoices();
+      // 優先選取 macOS / iOS 高精度增強版日語聲線
+      const jaVoice = voices.find(v => v.lang.includes("ja") && v.name.includes("O-Ren"))
+                   || voices.find(v => v.lang.includes("ja") && v.name.includes("Kyoko"))
+                   || voices.find(v => v.lang.includes("ja"));
+      if (jaVoice) u.voice = jaVoice;
+      u.lang = "ja-JP";
+      u.rate = isSingleKana ? 0.85 : 0.92;
+      u.pitch = 1.0;
+      window.speechSynthesis.speak(u);
     }
 
     function speak(txt) {
       if (!txt) return;
+
+      // 每次點擊立即遞增序號，讓所有尚未播放完的舊請求立刻失效
+      const mySeq = ++speakSeq;
 
       if (currentAudioObj) {
         currentAudioObj.pause();
@@ -3546,19 +3563,27 @@
       if (!cleanText) return;
 
       const hira = kataToHira(cleanText);
-      const romaji = KANA_ROMAJI_MAP[hira];
+      const wikiUrl = WIKI_KANA_AUDIO[hira];
 
-      // 1. 五十音單字：直接呼叫支援 CORS 的開源真人母語錄音庫（標準平坦重音、完整音長）
-      if (romaji) {
-        const cdnKanaUrl = `https://cdn.jsdelivr.net/gh/stephen-h/japanese-kana-audio@master/audio/${romaji}.mp3`;
-        playCleanAudio(cdnKanaUrl, () => fallbackNativeTTS(cleanText, true));
+      // 1. 若為清音假名，優先播放維基媒體真人母語者錄音（注意：Safari 不支援 .oga，會自動順暢進入 onerror 使用本機語音）
+      if (wikiUrl) {
+        const audio = new Audio(wikiUrl);
+        currentAudioObj = audio;
+        audio.oncanplaythrough = () => {
+          if (mySeq === speakSeq && currentAudioObj === audio) {
+            audio.play().catch(() => {
+              if (mySeq === speakSeq) speakNativeImmediate(cleanText, true);
+            });
+          }
+        };
+        audio.onerror = () => {
+          if (mySeq === speakSeq) speakNativeImmediate(cleanText, true);
+        };
         return;
       }
 
-      // 2. 單字與長句：呼叫日本 VOICEVOX 雲端神經語音（純正東京標準語重音、無 CORS 限制）
-      // speaker=2 為「四国めたん（ノーマル）」，發音清晰標準，最適合日語學習
-      const voicevoxUrl = `https://deprecatedapis.tts.quest/v2/voicevox/audio/?text=${encodeURIComponent(cleanText)}&speaker=2`;
-      playCleanAudio(voicevoxUrl, () => fallbackNativeTTS(cleanText, false));
+      // 2. 濁音、拗音、單字與長句，同步直接呼叫系統高精度日語引擎
+      speakNativeImmediate(cleanText, cleanText.length <= 2);
     }
     function speakCurrent() {
       if (curQ && curQ.audio) speak(curQ.audio);
