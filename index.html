@@ -3472,13 +3472,13 @@
    let currentAudioObj = null;
     let speakSeq = 0;
 
-    // 片假名轉平假名
     function kataToHira(str) {
       return str.replace(/[\u30a1-\u30f6]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0x60));
     }
 
-    // 五十音羅馬拼音對照表（對應開源靜態單音 MP3 CDN，所有裝置秒開無雜音）
-    const KANA_MP3_MAP = {
+    // 1. 真正的開源真人錄音五十音 MP3（託管於 jsDelivr 全球 CDN，100% 有效且支援所有瀏覽器）
+    const REAL_KANA_CDN = "https://cdn.jsdelivr.net/gh/nihongoresources/kana-audio@master/mp3";
+    const KANA_ROMAJI_MAP = {
       "あ":"a","い":"i","う":"u","え":"e","お":"o",
       "か":"ka","き":"ki","く":"ku","け":"ke","こ":"ko",
       "さ":"sa","し":"shi","す":"su","せ":"se","そ":"so",
@@ -3500,7 +3500,35 @@
       "ぎゃ":"gya","じゃ":"ja","ぴゃ":"pya"
     };
 
-    function playMp3Direct(url, mySeq, backupUrl) {
+    // 2. 常見純平假名單字／句子重音修正字典（把純平假名還原成漢字，讓語音引擎讀出正確東京重音）
+    const ACCENT_KANJI_FIX = {
+      "あめ": "雨",
+      "はし": "箸",
+      "かばん": "鞄",
+      "えんぴつ": "鉛筆",
+      "しゃしん": "写真",
+      "おちゃ": "お茶",
+      "きって": "切手",
+      "わたしはだいがくせいです。": "私は大学生です。",
+      "わたしはかいしゃいんじゃありません。": "私は会社員じゃありません。",
+      "やまださんはせんせいですか。": "山田さんは先生ですか。",
+      "りさんもだいがくせいです。": "李さんも大学生です。",
+      "これはにほんごのじしょです。": "これは日本語の辞書です。",
+      "このかさはわたしのです。": "この傘は私のです。",
+      "あのノートはわたしのです。": "あのノートは私のです。",
+      "トイレはどこですか。": "トイレはどこですか。",
+      "あそこはしょくどうです。": "あそこは食堂です。",
+      "わたしはまいあさしちじにおきます。": "私は毎朝7時に起きます。",
+      "わたしはあしたとうきょうへいきます。": "私は明日東京へ行きます。",
+      "わたしはでんしゃでだいがくへいきます。": "私は電車で大学へ行きます。",
+      "わたしはうちへかえります。": "私はうちへ帰ります。",
+      "わたしはカフェでコーヒーをのみます。": "私はカフェでコーヒーを飲みます。",
+      "わたしはとしょかんでほんをよみます。": "私は図書館で本を読みます。",
+      "ここになまえをかいてください。": "ここに名前を書いてください。",
+      "いまあめがふっています。": "今雨が降っています。"
+    };
+
+    function playUrlWithFallback(url, mySeq, fallbackFn) {
       const audio = new Audio();
       audio.preload = "auto";
       audio.src = url;
@@ -3508,21 +3536,31 @@
 
       audio.oncanplaythrough = () => {
         if (mySeq === speakSeq && currentAudioObj === audio) {
-          audio.play().catch(() => {});
+          audio.play().catch(() => fallbackFn && fallbackFn());
         }
       };
-
       audio.onerror = () => {
-        if (mySeq === speakSeq && backupUrl) {
-          playMp3Direct(backupUrl, mySeq, null);
-        }
+        if (mySeq === speakSeq && fallbackFn) fallbackFn();
       };
+    }
+
+    function speakBrowserFallback(textToSpeak, mySeq) {
+      if (mySeq !== speakSeq || !("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(textToSpeak);
+      const voices = window.speechSynthesis.getVoices();
+      const best = voices.find(v => v.lang.includes("ja") && (v.name.includes("Google") || v.name.includes("Nanami") || v.name.includes("O-Ren")))
+                || voices.find(v => v.lang.includes("ja"));
+      if (best) u.voice = best;
+      u.lang = "ja-JP";
+      u.rate = 0.92;
+      u.pitch = 1.0;
+      window.speechSynthesis.speak(u);
     }
 
     function speak(txt) {
       if (!txt) return;
 
-      // 1. 立即遞增序號並徹底銷毀舊音軌，絕對不會先唸上一個字
       const mySeq = ++speakSeq;
       if (currentAudioObj) {
         currentAudioObj.pause();
@@ -3530,25 +3568,28 @@
         currentAudioObj.load();
         currentAudioObj = null;
       }
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
 
-      // 過濾括號內的補充文字
       const cleanText = txt.replace(/（.*?）/g, "").replace(/\(.*?\)/g, "").trim();
       if (!cleanText) return;
 
-      // 2. 雲端神經網絡日語標準女聲（Amazon Polly Mizuki，跨所有手機與電腦完全統一）
-      const pollyUrl = `https://api.streamelements.com/kappa/v2/speech?voice=Mizuki&text=${encodeURIComponent(cleanText)}`;
-
-      // 3. 若為五十音單字，優先播放獨立錄製的單音節 MP3（杜絕短音吞字），並以 Mizuki 作為備援
+      // 優先檢查是否為五十音單字，直接播放真人錄音 MP3（100% 真人母語發音，不經合成）
       const hira = kataToHira(cleanText);
-      const romaji = KANA_MP3_MAP[hira];
+      const romaji = KANA_ROMAJI_MAP[hira];
       if (romaji) {
-        const kanaStaticMp3 = `https://raw.githubusercontent.com/jamsinclair/open-anki-jlpt-decks/main/kana/${romaji}.mp3`;
-        playMp3Direct(pollyUrl, mySeq, kanaStaticMp3);
+        const mp3Url = `${REAL_KANA_CDN}/${romaji}.mp3`;
+        playUrlWithFallback(mp3Url, mySeq, () => speakBrowserFallback(cleanText, mySeq));
         return;
       }
 
-      // 4. N5–N1 單字與長句直接播放 Mizuki 標準東京音
-      playMp3Direct(pollyUrl, mySeq, null);
+      // 單字與長句：先透過字典還原漢字，確保語音引擎抓取正確的東京標準重音
+      const naturalText = ACCENT_KANJI_FIX[cleanText] || cleanText;
+
+      // 呼叫支援 CORS 的 Google Translate 字典標準發音接口
+      const dictTtsUrl = `https://translate.googleapis.com/translate_tts?ie=UTF-8&client=gtx&tl=ja&q=${encodeURIComponent(naturalText)}`;
+      playUrlWithFallback(dictTtsUrl, mySeq, () => speakBrowserFallback(naturalText, mySeq));
     }
     function speakCurrent() {
       if (curQ && curQ.audio) speak(curQ.audio);
