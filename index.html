@@ -2894,6 +2894,35 @@
 
     const hasCloud = () => Boolean(DEFAULT_SB_URL && DEFAULT_SB_KEY);
 
+    function showAuthMsg(text, isError = true) {
+      const msgEl = document.getElementById("auth-msg");
+      msgEl.textContent = text;
+      msgEl.className = isError
+        ? "rounded-2xl p-3 text-xs font-bold text-center bg-rose-50 text-rose-600 border border-rose-200"
+        : "rounded-2xl p-3 text-xs font-bold text-center bg-emerald-50 text-emerald-700 border border-emerald-200";
+      msgEl.classList.remove("hidden");
+    }
+
+    function switchAuthMode(mode) {
+      document.getElementById("auth-msg").classList.add("hidden");
+      document.getElementById("form-login").classList.toggle("hidden", mode !== "login");
+      document.getElementById("form-register").classList.toggle("hidden", mode !== "register");
+      document.getElementById("form-forgot").classList.toggle("hidden", mode !== "forgot");
+
+      const tabsEl = document.getElementById("auth-tabs");
+      if (mode === "forgot") {
+        tabsEl.classList.add("hidden");
+      } else {
+        tabsEl.classList.remove("hidden");
+        document.getElementById("tab-login").className = mode === "login"
+          ? "btn-3d btn-pink py-2 text-xs"
+          : "btn-3d py-2 text-xs text-gray-500";
+        document.getElementById("tab-register").className = mode === "register"
+          ? "btn-3d btn-pink py-2 text-xs"
+          : "btn-3d py-2 text-xs text-gray-500";
+      }
+    }
+
     window.addEventListener("DOMContentLoaded", async () => {
       document.getElementById("cloud-status-badge").textContent = hasCloud()
         ? "☁️ 雲端跨裝置同步已連接"
@@ -2908,20 +2937,16 @@
     });
 
     async function handleLogin() {
-      const u = document.getElementById("auth-user").value.trim().toLowerCase();
-      const p = document.getElementById("auth-pass").value.trim();
-      const msgEl = document.getElementById("auth-msg");
-      const btn = document.getElementById("auth-submit-btn");
+      const u = document.getElementById("login-user").value.trim().toLowerCase();
+      const p = document.getElementById("login-pass").value.trim();
+      const btn = document.getElementById("btn-do-login");
 
-      if (!u || !p) {
-        msgEl.textContent = "請輸入帳號名稱與密碼。";
-        msgEl.classList.remove("hidden");
-        return;
-      }
+      if (!u) return showAuthMsg("請輸入您的用戶帳號。");
+      if (!p) return showAuthMsg("請輸入登入密碼。");
 
       btn.disabled = true;
-      btn.textContent = "正在驗證帳號資料...";
-      msgEl.classList.add("hidden");
+      btn.textContent = "正在驗證帳號與密碼...";
+      document.getElementById("auth-msg").classList.add("hidden");
 
       try {
         if (hasCloud()) {
@@ -2931,43 +2956,165 @@
           });
           const rows = await res.json();
 
-          if (rows && rows.length > 0) {
-            if (rows[0].password !== p) {
-              throw new Error("密碼不正確，請重新輸入。");
-            }
-            state = { ...state, ...(rows[0].progress || {}) };
-          } else {
-            await fetch(`${DEFAULT_SB_URL.replace(/\/$/, "")}/rest/v1/jp_users`, {
-              method: "POST",
-              headers: {
-                apikey: DEFAULT_SB_KEY,
-                Authorization: `Bearer ${DEFAULT_SB_KEY}`,
-                "Content-Type": "application/json",
-                Prefer: "return=minimal"
-              },
-              body: JSON.stringify({ username: u, password: p, progress: state })
-            });
+          if (!rows || rows.length === 0) {
+            throw new Error("找不到此用戶帳號，請檢查是否拼寫錯誤，或切換至「註冊新帳號」。");
           }
+          if (rows[0].password !== p) {
+            throw new Error("登入密碼錯誤，請重新輸入，或點擊上方「忘記密碼？」重設。");
+          }
+          state = { ...state, ...(rows[0].progress || {}) };
         } else {
           const db = JSON.parse(localStorage.getItem(LOCAL_USERS_KEY) || "{}");
-          if (db[u]) {
-            if (db[u].password !== p) throw new Error("密碼不正確，請重新輸入。");
-            state = { ...state, ...(db[u].progress || {}) };
-          } else {
-            db[u] = { password: p, progress: state };
-            localStorage.setItem(LOCAL_USERS_KEY, JSON.stringify(db));
+          if (!db[u]) {
+            throw new Error("找不到此用戶帳號，請切換至「註冊新帳號」建立資料。");
           }
+          if (db[u].password !== p) {
+            throw new Error("登入密碼錯誤，請重新輸入，或點擊上方「忘記密碼？」重設。");
+          }
+          state = { ...state, ...(db[u].progress || {}) };
         }
 
         currentUser = u;
         localStorage.setItem(SESSION_KEY, u);
         enterApp();
       } catch (err) {
-        msgEl.textContent = err.message || "登入失敗，請檢查網絡連線狀態。";
-        msgEl.classList.remove("hidden");
+        showAuthMsg(err.message || "登入失敗，請檢查網絡連線狀態。");
       } finally {
         btn.disabled = false;
-        btn.textContent = "✨ 登入 / 註冊並開始學習";
+        btn.textContent = "✨ 立即登入並同步進度";
+      }
+    }
+
+    async function handleRegister() {
+      const u = document.getElementById("reg-user").value.trim().toLowerCase();
+      const email = document.getElementById("reg-email").value.trim().toLowerCase();
+      const p1 = document.getElementById("reg-pass").value.trim();
+      const p2 = document.getElementById("reg-pass2").value.trim();
+      const btn = document.getElementById("btn-do-register");
+
+      if (!u || !/^[a-z0-9_]{3,20}$/.test(u)) {
+        return showAuthMsg("用戶帳號須為 3 至 20 位英文字母、數字或底線。");
+      }
+      if (!email || !email.includes("@") || !email.includes(".")) {
+        return showAuthMsg("請輸入有效的電子郵箱地址，以便日後找回密碼。");
+      }
+      if (p1.length < 4) {
+        return showAuthMsg("為了保障帳號安全，密碼長度請至少設定 4 位字元。");
+      }
+      if (p1 !== p2) {
+        return showAuthMsg("兩次輸入的密碼不一致，請重新確認。");
+      }
+
+      btn.disabled = true;
+      btn.textContent = "正在建立專屬帳號...";
+      document.getElementById("auth-msg").classList.add("hidden");
+
+      const freshState = { currentTab: "KANA", completed: [], wrongs: {}, streak: 0, lastDate: null, xp: 0, qCount: 10 };
+
+      try {
+        if (hasCloud()) {
+          const checkUrl = `${DEFAULT_SB_URL.replace(/\/$/, "")}/rest/v1/jp_users?username=eq.${encodeURIComponent(u)}&select=username`;
+          const checkRes = await fetch(checkUrl, {
+            headers: { apikey: DEFAULT_SB_KEY, Authorization: `Bearer ${DEFAULT_SB_KEY}` }
+          });
+          const existing = await checkRes.json();
+          if (existing && existing.length > 0) {
+            throw new Error("此用戶帳號已被使用，請更換其他帳號名稱。");
+          }
+
+          const createRes = await fetch(`${DEFAULT_SB_URL.replace(/\/$/, "")}/rest/v1/jp_users`, {
+            method: "POST",
+            headers: {
+              apikey: DEFAULT_SB_KEY,
+              Authorization: `Bearer ${DEFAULT_SB_KEY}`,
+              "Content-Type": "application/json",
+              Prefer: "return=minimal"
+            },
+            body: JSON.stringify({ username: u, email: email, password: p1, progress: freshState })
+          });
+          if (!createRes.ok) throw new Error("註冊寫入雲端失敗，請稍後再試。");
+        } else {
+          const db = JSON.parse(localStorage.getItem(LOCAL_USERS_KEY) || "{}");
+          if (db[u]) throw new Error("此用戶帳號已被使用，請更換其他帳號名稱。");
+          db[u] = { email: email, password: p1, progress: freshState };
+          localStorage.setItem(LOCAL_USERS_KEY, JSON.stringify(db));
+        }
+
+        state = freshState;
+        currentUser = u;
+        localStorage.setItem(SESSION_KEY, u);
+        enterApp();
+      } catch (err) {
+        showAuthMsg(err.message || "註冊失敗，請檢查網絡連線。");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "🌱 完成註冊並開啟學習旅程";
+      }
+    }
+
+    async function handleResetPassword() {
+      const u = document.getElementById("reset-user").value.trim().toLowerCase();
+      const email = document.getElementById("reset-email").value.trim().toLowerCase();
+      const newPass = document.getElementById("reset-newpass").value.trim();
+      const btn = document.getElementById("btn-do-reset");
+
+      if (!u || !email || !newPass) {
+        return showAuthMsg("請完整填寫用戶帳號、綁定電子郵箱與新密碼。");
+      }
+      if (newPass.length < 4) {
+        return showAuthMsg("新密碼長度請至少設定 4 位字元。");
+      }
+
+      btn.disabled = true;
+      btn.textContent = "正在核對郵箱並更新密碼...";
+      document.getElementById("auth-msg").classList.add("hidden");
+
+      try {
+        if (hasCloud()) {
+          const url = `${DEFAULT_SB_URL.replace(/\/$/, "")}/rest/v1/jp_users?username=eq.${encodeURIComponent(u)}&select=username,email`;
+          const res = await fetch(url, {
+            headers: { apikey: DEFAULT_SB_KEY, Authorization: `Bearer ${DEFAULT_SB_KEY}` }
+          });
+          const rows = await res.json();
+
+          if (!rows || rows.length === 0) {
+            throw new Error("找不到此用戶帳號，請確認帳號是否正確。");
+          }
+          if (!rows[0].email || rows[0].email.toLowerCase() !== email) {
+            throw new Error("電子郵箱與該帳號註冊時綁定的資料不符，無法重設密碼。");
+          }
+
+          const patchUrl = `${DEFAULT_SB_URL.replace(/\/$/, "")}/rest/v1/jp_users?username=eq.${encodeURIComponent(u)}`;
+          const patchRes = await fetch(patchUrl, {
+            method: "PATCH",
+            headers: {
+              apikey: DEFAULT_SB_KEY,
+              Authorization: `Bearer ${DEFAULT_SB_KEY}`,
+              "Content-Type": "application/json",
+              Prefer: "return=minimal"
+            },
+            body: JSON.stringify({ password: newPass })
+          });
+          if (!patchRes.ok) throw new Error("密碼更新失敗，請稍後再試。");
+        } else {
+          const db = JSON.parse(localStorage.getItem(LOCAL_USERS_KEY) || "{}");
+          if (!db[u]) throw new Error("找不到此用戶帳號。");
+          if (!db[u].email || db[u].email.toLowerCase() !== email) {
+            throw new Error("電子郵箱與綁定資料不符，無法重設密碼。");
+          }
+          db[u].password = newPass;
+          localStorage.setItem(LOCAL_USERS_KEY, JSON.stringify(db));
+        }
+
+        switchAuthMode("login");
+        document.getElementById("login-user").value = u;
+        document.getElementById("login-pass").value = "";
+        showAuthMsg("密碼已成功重設！請使用新密碼登入。", false);
+      } catch (err) {
+        showAuthMsg(err.message || "重設密碼失敗，請稍後再試。");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "🔑 驗證並重設密碼";
       }
     }
 
@@ -3032,6 +3179,7 @@
       document.getElementById("view-home").classList.add("hidden");
       document.getElementById("view-teach").classList.add("hidden");
       document.getElementById("view-quiz").classList.add("hidden");
+      switchAuthMode("login");
       document.getElementById("view-auth").classList.remove("hidden");
     }
 
