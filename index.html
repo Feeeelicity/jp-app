@@ -2879,7 +2879,7 @@
       "太優秀了！系統化地一步步累積，你的日語基礎比大多數人都要穩固！"
     ];
 
-    const SESSION_KEY = "sakura_jp_active_user";
+  const SESSION_KEY = "sakura_jp_active_user";
     const LOCAL_USERS_KEY = "sakura_jp_local_users_db";
 
     let currentUser = null;
@@ -2906,10 +2906,23 @@
     let comboCount = 0;
     let checked = false;
 
-    const hasCloud = () => Boolean(DEFAULT_SB_URL && DEFAULT_SB_KEY);
+    const hasCloud = () => Boolean(typeof DEFAULT_SB_URL !== "undefined" && DEFAULT_SB_URL && typeof DEFAULT_SB_KEY !== "undefined" && DEFAULT_SB_KEY);
+
+    function togglePass(inputId, btnEl) {
+      const inp = document.getElementById(inputId);
+      if (!inp) return;
+      if (inp.type === "password") {
+        inp.type = "text";
+        btnEl.textContent = "🙈";
+      } else {
+        inp.type = "password";
+        btnEl.textContent = "👁️";
+      }
+    }
 
     function showAuthMsg(text, isError = true) {
       const msgEl = document.getElementById("auth-msg");
+      if (!msgEl) return;
       msgEl.textContent = text;
       msgEl.className = isError
         ? "rounded-2xl p-3 text-xs font-bold text-center bg-rose-50 text-rose-600 border border-rose-200"
@@ -2918,7 +2931,9 @@
     }
 
     function switchAuthMode(mode) {
-      document.getElementById("auth-msg").classList.add("hidden");
+      const msgEl = document.getElementById("auth-msg");
+      if (msgEl) msgEl.classList.add("hidden");
+
       document.getElementById("form-login").classList.toggle("hidden", mode !== "login");
       document.getElementById("form-register").classList.toggle("hidden", mode !== "register");
       document.getElementById("form-forgot").classList.toggle("hidden", mode !== "forgot");
@@ -2938,9 +2953,12 @@
     }
 
     window.addEventListener("DOMContentLoaded", async () => {
-      document.getElementById("cloud-status-badge").textContent = hasCloud()
-        ? "☁️ 雲端跨裝置同步已連接"
-        : "📱 目前為單機儲存模式（未填入雲端金鑰）";
+      const badge = document.getElementById("cloud-status-badge");
+      if (badge) {
+        badge.textContent = hasCloud()
+          ? "☁️ 雲端跨裝置同步已連接"
+          : "📱 目前為單機儲存模式（未填入雲端金鑰）";
+      }
 
       const savedUser = localStorage.getItem(SESSION_KEY);
       if (savedUser) {
@@ -2971,19 +2989,19 @@
           const rows = await res.json();
 
           if (!rows || rows.length === 0) {
-            throw new Error("找不到此用戶帳號，請檢查是否拼寫錯誤，或切換至「註冊新帳號」。");
+            throw new Error("找不到此用戶帳號，請檢查拼寫，或點擊上方「註冊新帳號」。");
           }
           if (rows[0].password !== p) {
-            throw new Error("登入密碼錯誤，請重新輸入，或點擊上方「忘記密碼？」重設。");
+            throw new Error("登入密碼錯誤，請重新輸入，或點擊「忘記密碼？」重設。");
           }
           state = { ...state, ...(rows[0].progress || {}) };
         } else {
           const db = JSON.parse(localStorage.getItem(LOCAL_USERS_KEY) || "{}");
           if (!db[u]) {
-            throw new Error("找不到此用戶帳號，請切換至「註冊新帳號」建立資料。");
+            throw new Error("找不到此用戶帳號，請點擊上方「註冊新帳號」建立資料。");
           }
           if (db[u].password !== p) {
-            throw new Error("登入密碼錯誤，請重新輸入，或點擊上方「忘記密碼？」重設。");
+            throw new Error("登入密碼錯誤，請重新輸入，或點擊「忘記密碼？」重設。");
           }
           state = { ...state, ...(db[u].progress || {}) };
         }
@@ -3001,7 +3019,8 @@
 
     async function handleRegister() {
       const u = document.getElementById("reg-user").value.trim().toLowerCase();
-      const email = document.getElementById("reg-email").value.trim().toLowerCase();
+      const email1 = document.getElementById("reg-email").value.trim().toLowerCase();
+      const email2 = document.getElementById("reg-email2").value.trim().toLowerCase();
       const p1 = document.getElementById("reg-pass").value.trim();
       const p2 = document.getElementById("reg-pass2").value.trim();
       const btn = document.getElementById("btn-do-register");
@@ -3009,11 +3028,14 @@
       if (!u || !/^[a-z0-9_]{3,20}$/.test(u)) {
         return showAuthMsg("用戶帳號須為 3 至 20 位英文字母、數字或底線。");
       }
-      if (!email || !email.includes("@") || !email.includes(".")) {
-        return showAuthMsg("請輸入有效的電子郵箱地址，以便日後找回密碼。");
+      if (!email1 || !email1.includes("@") || !email1.includes(".")) {
+        return showAuthMsg("請輸入有效的電子郵箱地址。");
+      }
+      if (email1 !== email2) {
+        return showAuthMsg("兩次輸入的電子郵箱不一致，請重新檢查。");
       }
       if (p1.length < 4) {
-        return showAuthMsg("為了保障帳號安全，密碼長度請至少設定 4 位字元。");
+        return showAuthMsg("密碼長度請至少設定 4 位字元。");
       }
       if (p1 !== p2) {
         return showAuthMsg("兩次輸入的密碼不一致，請重新確認。");
@@ -3033,7 +3055,7 @@
           });
           const existing = await checkRes.json();
           if (existing && existing.length > 0) {
-            throw new Error("此用戶帳號已被使用，請更換其他帳號名稱。");
+            throw new Error("此用戶帳號已被註冊，請更換其他帳號名稱。");
           }
 
           const createRes = await fetch(`${DEFAULT_SB_URL.replace(/\/$/, "")}/rest/v1/jp_users`, {
@@ -3044,13 +3066,13 @@
               "Content-Type": "application/json",
               Prefer: "return=minimal"
             },
-            body: JSON.stringify({ username: u, email: email, password: p1, progress: freshState })
+            body: JSON.stringify({ username: u, email: email1, password: p1, progress: freshState })
           });
           if (!createRes.ok) throw new Error("註冊寫入雲端失敗，請稍後再試。");
         } else {
           const db = JSON.parse(localStorage.getItem(LOCAL_USERS_KEY) || "{}");
-          if (db[u]) throw new Error("此用戶帳號已被使用，請更換其他帳號名稱。");
-          db[u] = { email: email, password: p1, progress: freshState };
+          if (db[u]) throw new Error("此用戶帳號已被註冊，請更換其他帳號名稱。");
+          db[u] = { email: email1, password: p1, progress: freshState };
           localStorage.setItem(LOCAL_USERS_KEY, JSON.stringify(db));
         }
 
