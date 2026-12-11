@@ -1,0 +1,1296 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<script>
+  const DEFAULT_SB_URL = "https://dzikhmvlkhvklbxubrry.supabase.co";
+  const DEFAULT_SB_KEY = "sb_publishable_FrQ5Bkus6Viua5wAABvuAw_KXxYqYGX";
+</script>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>🌸 櫻花日語屋｜五十音至 N1 教學・闖關・升級系統</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&family=Noto+Sans+TC:wght@500;700&display=swap');
+    body {
+      font-family: 'M PLUS Rounded 1c', 'Noto Sans TC', sans-serif;
+      background-color: #fff9fb;
+      color: #4a3b42;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .cute-card {
+      background: #ffffff;
+      border: 2.5px solid #fce7f3;
+      border-radius: 26px;
+      box-shadow: 0 6px 0 #fbcfe8;
+    }
+    .btn-3d {
+      transition: all 0.1s ease;
+      border-radius: 18px;
+      font-weight: 700;
+    }
+    .btn-3d:active:not(:disabled) {
+      transform: translateY(4px);
+      box-shadow: 0 0 0 transparent !important;
+    }
+    .btn-pink {
+      background: linear-gradient(180deg, #ff85b3 0%, #f45d96 100%);
+      box-shadow: 0 4px 0 #d63d76;
+      color: white;
+    }
+    .btn-mint {
+      background: linear-gradient(180deg, #5ce088 0%, #3ac469 100%);
+      box-shadow: 0 4px 0 #249e4d;
+      color: white;
+    }
+    .btn-cream {
+      background: #fff5f8;
+      border: 2px solid #fbcfe8;
+      box-shadow: 0 4px 0 #f9a8d4;
+      color: #6b4c58;
+    }
+    .btn-white {
+      background: #ffffff;
+      border: 2px solid #f3e8ee;
+      box-shadow: 0 4px 0 #e5d5de;
+      color: #4a3b42;
+    }
+    @keyframes popShake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      75% { transform: translateX(6px); }
+    }
+    .shake { animation: popShake 0.3s ease; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ==================== 畫面 0：登入／註冊畫面 ==================== -->
+  <div id="view-auth" class="min-h-screen flex items-center justify-center p-4">
+    <div class="cute-card max-w-md w-full p-7 space-y-5 text-center">
+      <div class="text-5xl">🐰🌸</div>
+      <div>
+        <h1 class="text-2xl font-extrabold text-pink-600">歡迎來到櫻花日語屋</h1>
+        <p class="text-xs text-gray-500 mt-1">大家的日本語・藍紅綠寶書・考前對策・N5 至 N1</p>
+      </div>
+
+      <div class="space-y-3 text-left">
+        <div>
+          <label class="block text-xs font-extrabold text-gray-600 mb-1">用戶帳號（英文或數字，例如 felicity）</label>
+          <input id="auth-user" type="text" placeholder="輸入你嘅專屬帳號名" class="w-full text-sm border-2 border-pink-200 rounded-2xl p-3 outline-none focus:border-pink-400">
+        </div>
+        <div>
+          <label class="block text-xs font-extrabold text-gray-600 mb-1">登入密碼</label>
+          <input id="auth-pass" type="password" placeholder="輸入密碼（新帳號會自動註冊）" class="w-full text-sm border-2 border-pink-200 rounded-2xl p-3 outline-none focus:border-pink-400">
+        </div>
+      </div>
+
+      <p id="auth-msg" class="hidden text-xs font-bold text-rose-500"></p>
+
+      <button id="auth-submit-btn" onclick="handleLogin()" class="btn-3d btn-pink w-full py-3.5 text-base">
+        ✨ 登入 / 註冊開始學習
+      </button>
+
+      <p id="cloud-status-badge" class="text-[11px] text-gray-400"></p>
+    </div>
+  </div>
+
+  <!-- ==================== 頂部導航欄（登入後顯示） ==================== -->
+  <header id="main-header" class="hidden bg-white/90 backdrop-blur-md border-b-2 border-pink-100 sticky top-0 z-30 px-4 py-3">
+    <div class="max-w-3xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <button onclick="goHome()" class="flex items-center gap-2 text-lg font-extrabold text-pink-500">
+        <span class="text-2xl">🐰</span>
+        <span>櫻花日語屋</span>
+      </button>
+      <div class="flex items-center gap-2 text-xs font-bold">
+        <span class="px-2.5 py-1.5 rounded-full bg-amber-100 text-amber-700">🔥 <span id="ui-streak">0</span> 日</span>
+        <span class="px-2.5 py-1.5 rounded-full bg-pink-100 text-pink-600">🍬 <span id="ui-xp">0</span> XP</span>
+        <span class="px-2.5 py-1.5 rounded-full bg-purple-100 text-purple-700">👤 <span id="ui-username"></span></span>
+        <button onclick="logout()" class="px-2.5 py-1.5 rounded-full bg-gray-100 text-gray-500 hover:bg-gray-200">登出</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== 畫面 1：首頁課程地圖＋升級進度系統 ==================== -->
+  <main id="view-home" class="hidden max-w-3xl w-full mx-auto p-4 py-6 space-y-6">
+
+    <!-- 升級進度總覽卡片 -->
+    <section class="cute-card p-5 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <span class="text-xs font-extrabold text-pink-500 bg-pink-50 px-2.5 py-1 rounded-full" id="ui-rank-badge">🌱 目前等級：五十音入門</span>
+          <h1 id="ui-next-goal-title" class="text-lg sm:text-xl font-extrabold text-gray-800 mt-1.5">距離升級仲差 3 課！</h1>
+        </div>
+        <div class="flex items-center gap-2 bg-pink-50 px-3 py-1.5 rounded-2xl border border-pink-200">
+          <span class="text-xs font-bold text-pink-600">每次練幾題：</span>
+          <select id="ui-qcount" onchange="updateQCount(this.value)" class="text-xs font-bold bg-white rounded-xl px-2 py-1 border border-pink-200 outline-none">
+            <option value="5">5 題（輕鬆）</option>
+            <option value="10" selected>10 題（標準）</option>
+            <option value="99">全部題目</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- 視覺化升級進度條 -->
+      <div class="bg-pink-50/70 border border-pink-200 rounded-2xl p-3.5 space-y-2">
+        <div class="flex justify-between items-center text-xs font-extrabold">
+          <span class="text-pink-700" id="ui-progress-label">本級別進度：0 / 3 課</span>
+          <span class="text-pink-600" id="ui-progress-pct">0%</span>
+        </div>
+        <div class="w-full h-4 bg-white rounded-full overflow-hidden border border-pink-200 p-0.5">
+          <div id="ui-rank-bar" class="h-full bg-gradient-to-r from-pink-400 to-rose-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+        </div>
+        <p class="text-[11px] text-gray-500" id="ui-overall-progress">全課程總進度：已完成 0 / 11 課</p>
+      </div>
+
+      <!-- 6 大 Level 分級切換按鈕 -->
+      <div class="grid grid-cols-3 sm:grid-cols-6 gap-2" id="level-tabs"></div>
+
+      <!-- 錯題小本本 -->
+      <div id="wrong-banner" class="hidden bg-rose-50 border-2 border-rose-200 rounded-2xl p-3.5 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <span class="text-2xl">🩹</span>
+          <div>
+            <p class="font-bold text-sm text-rose-700">錯題小本本（仲有 <span id="wrong-num">0</span> 題）</p>
+            <p class="text-xs text-rose-500">答啱 2 次就會自動畢業！</p>
+          </div>
+        </div>
+        <button onclick="startWrongQuiz()" class="btn-3d btn-pink px-4 py-2 text-xs">重練錯題</button>
+      </div>
+    </section>
+
+    <div class="px-1">
+      <h2 id="ui-tab-desc" class="text-sm font-extrabold text-gray-600"></h2>
+    </div>
+
+    <div id="lesson-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+  </main>
+
+  <!-- ==================== 畫面 2：課前教學室 ==================== -->
+  <section id="view-teach" class="hidden max-w-2xl w-full mx-auto p-4 py-6 space-y-5">
+    <button onclick="goHome()" class="text-sm font-bold text-pink-500 flex items-center gap-1">← 返回課程地圖</button>
+
+    <div class="cute-card p-6 space-y-5">
+      <div class="space-y-1 border-b-2 border-pink-50 pb-4">
+        <div class="flex flex-wrap items-center gap-2">
+          <span id="teach-badge" class="text-xs font-bold px-3 py-1 rounded-full bg-pink-100 text-pink-600"></span>
+          <span id="teach-book" class="text-xs font-bold px-3 py-1 rounded-full bg-amber-100 text-amber-700"></span>
+        </div>
+        <h2 id="teach-title" class="text-2xl font-extrabold text-gray-800 pt-1"></h2>
+        <p id="teach-summary" class="text-sm text-gray-500"></p>
+      </div>
+
+      <div id="teach-content" class="space-y-4"></div>
+
+      <div class="pt-3">
+        <button onclick="startQuizFromTeach()" class="btn-3d btn-pink w-full py-4 text-base flex items-center justify-center gap-2">
+          <span>🎮 學完啦！開始做題目闖關</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 畫面 3：遊戲闖關答題區 ==================== -->
+  <section id="view-quiz" class="hidden flex-1 flex flex-col justify-between">
+    <div class="max-w-2xl w-full mx-auto px-4 pt-4 flex items-center gap-3">
+      <button onclick="goHome()" class="text-gray-400 font-extrabold text-xl px-2">✕</button>
+      <div class="flex-1 h-4 bg-pink-100 rounded-full overflow-hidden p-0.5">
+        <div id="quiz-bar" class="h-full bg-pink-400 rounded-full transition-all duration-300" style="width: 0%"></div>
+      </div>
+      <div class="font-extrabold text-rose-500 text-sm">💖 <span id="quiz-hearts">5</span></div>
+    </div>
+
+    <div id="quiz-body" class="max-w-2xl w-full mx-auto px-4 py-6 my-auto space-y-5">
+      <div class="flex items-center gap-2">
+        <span id="q-tag" class="text-xs font-bold px-3 py-1 rounded-full bg-amber-100 text-amber-700"></span>
+        <span id="q-retry" class="hidden text-xs font-bold px-3 py-1 rounded-full bg-rose-100 text-rose-600">再試一次</span>
+        <button onclick="openQuickNote()" class="ml-auto text-xs font-bold text-pink-500 underline">📖 偷睇教學筆記</button>
+      </div>
+
+      <h2 id="q-ask" class="text-xl font-extrabold text-gray-800"></h2>
+
+      <div class="cute-card p-5 flex items-center gap-4">
+        <button onclick="speakCurrent()" class="btn-3d btn-cream w-14 h-14 text-2xl flex items-center justify-center shrink-0">🔊</button>
+        <div>
+          <p id="q-main-text" class="text-2xl font-extrabold text-gray-800"></p>
+          <p id="q-sub-hint" class="text-xs text-gray-400 mt-1"></p>
+        </div>
+      </div>
+
+      <div id="area-mcq" class="hidden grid grid-cols-2 gap-3"></div>
+
+      <div id="area-builder" class="hidden space-y-4">
+        <div id="slot-box" class="min-h-[78px] p-3 bg-white border-2 border-dashed border-pink-300 rounded-2xl flex flex-wrap gap-2 items-center"></div>
+        <div id="bank-box" class="flex flex-wrap gap-2.5 justify-center"></div>
+      </div>
+    </div>
+
+    <div id="quiz-done" class="hidden max-w-md w-full mx-auto my-auto p-6 text-center cute-card space-y-4">
+      <div class="text-5xl">🎀</div>
+      <h2 class="text-2xl font-extrabold text-pink-600">好叻呀！本關完成！</h2>
+      <p id="done-msg" class="text-sm text-gray-600"></p>
+      <p id="done-rank-tip" class="text-xs font-bold text-pink-500 bg-pink-50 py-2 px-3 rounded-xl"></p>
+      <div class="flex gap-3 pt-2">
+        <button onclick="goHome()" class="btn-3d btn-cream flex-1 py-3 text-sm">返回地圖睇進度</button>
+        <button onclick="replayCurrent()" class="btn-3d btn-pink flex-1 py-3 text-sm">再玩一次</button>
+      </div>
+    </div>
+
+    <footer id="quiz-footer" class="bg-white border-t-2 border-pink-100 p-4">
+      <div class="max-w-2xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div class="flex items-center gap-3 w-full sm:w-auto">
+          <span id="fb-emoji" class="hidden text-2xl"></span>
+          <div>
+            <p id="fb-head" class="font-extrabold text-base"></p>
+            <p id="fb-note" class="text-xs text-gray-600"></p>
+          </div>
+        </div>
+        <button id="footer-btn" onclick="onFooterClick()" disabled class="btn-3d w-full sm:w-44 py-3.5 text-base bg-gray-200 text-gray-400 cursor-not-allowed">
+          檢查答案
+        </button>
+      </div>
+    </footer>
+  </section>
+
+  <!-- 偷睇筆記彈窗 -->
+  <div id="note-modal" class="hidden fixed inset-0 bg-black/40 flex items-center justify-center p-4 z-50">
+    <div class="cute-card max-w-lg w-full max-h-[80vh] overflow-y-auto p-5 space-y-4">
+      <div class="flex justify-between items-center border-b border-pink-100 pb-2">
+        <h3 class="font-extrabold text-pink-600">📖 本課教學重點速查</h3>
+        <button onclick="document.getElementById('note-modal').classList.add('hidden')" class="font-bold text-gray-400 text-lg">✕</button>
+      </div>
+      <div id="modal-teach-body" class="space-y-3 text-sm"></div>
+    </div>
+  </div>
+
+  <script>
+    const LEVELS = [
+      { id: "KANA", short: "五十音", icon: "🌱", name: "五十音入門", desc: "🌱 零基礎入門：平假名、片假名、濁音與拗音發音辨識" },
+      { id: "N5", short: "N5", icon: "🌷", name: "JLPT N5 初級上", desc: "🌷 教材：《大家的日本語》初級上（1–25課）＋《藍寶書 N1–N5 文法詳解》" },
+      { id: "N4", short: "N4", icon: "🌼", name: "JLPT N4 初級下", desc: "🌼 教材：《大家的日本語》初級下（26–50課）＋《藍寶書 N1–N5 文法詳解》" },
+      { id: "N3", short: "N3", icon: "🍀", name: "JLPT N3 進階", desc: "🍀 教材：《藍寶書 N1–N5 文法詳解》＋《紅寶書》過渡精選" },
+      { id: "N2", short: "N2", icon: "🌸", name: "JLPT N2 中級", desc: "🌸 教材：《藍寶書 N2 文法》＋《紅寶書 N2 文字詞彙》＋《TRY! 日語 N2 語法》" },
+      { id: "N1", short: "N1", icon: "👑", name: "JLPT N1 高階", desc: "👑 教材：《無敵綠寶書 N1 詞彙》＋《考前對策 N1 聽力・讀解》＋《完全掌握 1級》＋《TRY! N1》" }
+    ];
+
+    const COURSE_DB = [
+      {
+        id: "K1", level: "KANA", badge: "五十音 01", book: "零基礎入門",
+        title: "平假名基礎：あ行・か行・さ行",
+        summary: "掌握最基礎 15 個音，特別留意「し (shi)」特殊發音。",
+        teach: {
+          kanaGrid: [
+            { jp: "あ", ro: "a", tip: "似「安」草書" }, { jp: "い", ro: "i", tip: "左長右短" },
+            { jp: "う", ro: "u", tip: "一點加彎鉤" }, { jp: "え", ro: "e", tip: "「元」字連筆" },
+            { jp: "お", ro: "o", tip: "右上有一點" },
+            { jp: "か", ro: "ka", tip: "「力」加一點" }, { jp: "き", ro: "ki", tip: "鎖匙 (key)" },
+            { jp: "く", ro: "ku", tip: "小於符號 ＜" }, { jp: "け", ro: "ke", tip: "「計」字草書" },
+            { jp: "こ", ro: "ko", tip: "上下兩弧線" },
+            { jp: "さ", ro: "sa", tip: "一橫一斜底弧" }, { jp: "し", ro: "shi", tip: "⚠️讀 shi 似魚鉤" },
+            { jp: "す", ro: "su", tip: "一橫一豎打圈" }, { jp: "せ", ro: "se", tip: "「世」少一豎" },
+            { jp: "そ", ro: "so", tip: "Z 字連 C 弧" }
+          ],
+          grammar: [
+            { formula: "發音必記：「し」讀作 shi（音近英文 she）", desc: "日文入面無 si 音，「し」固定發 shi。" }
+          ]
+        },
+        questions: [
+          { id: "k1_1", type: "mcq", tag: "聽音辨字", prompt: "あ", audio: "あ", hint: "元音第一個字", options: ["a", "o", "i", "u"], answer: "a", explain: "「あ」讀作 a。" },
+          { id: "k1_2", type: "mcq", tag: "易混淆字", prompt: "お", audio: "お", hint: "右上角多一點", options: ["o", "a", "ko", "su"], answer: "o", explain: "「お」讀作 o，注意唔好同「あ」撈亂。" },
+          { id: "k1_3", type: "mcq", tag: "特殊發音", prompt: "し", audio: "し", hint: "似魚鉤嘅假名", options: ["shi", "si", "chi", "su"], answer: "shi", explain: "「し」讀作 shi。" },
+          { id: "k1_4", type: "mcq", tag: "單字拼讀", prompt: "すし（壽司）點讀？", audio: "すし", hint: "す + し", options: ["sushi", "susi", "shisu", "kushi"], answer: "sushi", explain: "「すし」讀作 sushi。" },
+          { id: "k1_5", type: "mcq", tag: "單字拼讀", prompt: "えき（車站）點讀？", audio: "えき", hint: "え + き", options: ["eki", "aki", "ike", "koe"], answer: "eki", explain: "「えき」讀作 eki。" }
+        ]
+      },
+      {
+        id: "K2", level: "KANA", badge: "五十音 02", book: "零基礎入門",
+        title: "平假名完成：た・な・は・ま・や・ら・わ行",
+        summary: "完成全部 46 個清音，攻克「ち (chi)・つ (tsu)・ふ (fu)」。",
+        teach: {
+          kanaGrid: [
+            { jp: "た", ro: "ta", tip: "似中文「太」" }, { jp: "ち", ro: "chi", tip: "⚠️讀 chi 似 5" },
+            { jp: "つ", ro: "tsu", tip: "⚠️讀 tsu 大彎弧" }, { jp: "て", ro: "te", tip: "英文 T 彎尾" },
+            { jp: "と", ro: "to", tip: "y 字加一點" }, { jp: "な", ro: "na", tip: "「奈」字草書" },
+            { jp: "に", ro: "ni", tip: "「仁」字左邊" }, { jp: "ぬ", ro: "nu", tip: "「奴」字連筆" },
+            { jp: "ね", ro: "ne", tip: "貓咪 ねこ 開頭" }, { jp: "の", ro: "no", tip: "意思即「的」" },
+            { jp: "は", ro: "ha/wa", tip: "做助詞時讀 wa" }, { jp: "ふ", ro: "fu", tip: "⚠️讀 fu 輕吹氣" },
+            { jp: "ま", ro: "ma", tip: "兩橫一豎打結" }, { jp: "ゆ", ro: "yu", tip: "溫泉「湯」字" },
+            { jp: "ら", ro: "ra", tip: "一點加個 5 字" }, { jp: "る", ro: "ru", tip: "尾端有圓圈" },
+            { jp: "わ", ro: "wa", tip: "「我」わたし 開頭" }, { jp: "を", ro: "o", tip: "專用賓語助詞" },
+            { jp: "ん", ro: "n", tip: "鼻音撥音" }
+          ],
+          grammar: [
+            { formula: "三大特殊清音：ち (chi)、つ (tsu)、ふ (fu)", desc: "日文無 ti、tu、hu，一律發成 chi、tsu、fu。" }
+          ]
+        },
+        questions: [
+          { id: "k2_1", type: "mcq", tag: "特殊發音", prompt: "ち", audio: "ち", hint: "似數字 5", options: ["chi", "ti", "shi", "ta"], answer: "chi", explain: "「ち」讀作 chi。" },
+          { id: "k2_2", type: "mcq", tag: "特殊發音", prompt: "つ", audio: "つ", hint: "一條大彎弧", options: ["tsu", "tu", "su", "ku"], answer: "tsu", explain: "「つ」讀作 tsu。" },
+          { id: "k2_3", type: "mcq", tag: "特殊發音", prompt: "ふ", audio: "ふ", hint: "富士山開頭", options: ["fu", "hu", "mu", "su"], answer: "fu", explain: "「ふ」讀作 fu。" },
+          { id: "k2_4", type: "mcq", tag: "易混淆字", prompt: "る", audio: "る", hint: "尾巴有圓圈", options: ["ru", "ro", "ra", "so"], answer: "ru", explain: "有圈係「る (ru)」，無圈係「ろ (ro)」。" },
+          { id: "k2_5", type: "mcq", tag: "單字拼讀", prompt: "わたし（我）點讀？", audio: "わたし", hint: "わ + た + し", options: ["watashi", "natashi", "watasi", "retashi"], answer: "watashi", explain: "「わたし」讀作 watashi。" }
+        ]
+      },
+      {
+        id: "K3", level: "KANA", badge: "五十音 03", book: "零基礎入門",
+        title: "片假名・濁音・拗音（外來語與周邊必備）",
+        summary: "分辨「シ・ツ・ソ・ン」，讀明外來語與網購名詞。",
+        teach: {
+          kanaGrid: [
+            { jp: "ア", ro: "a", tip: "對應 あ" }, { jp: "イ", ro: "i", tip: "單人旁 亻" },
+            { jp: "ウ", ro: "u", tip: "寶蓋頭 宀" }, { jp: "エ", ro: "e", tip: "中文「工」字" },
+            { jp: "オ", ro: "o", tip: "中文「才」字" },
+            { jp: "シ", ro: "shi", tip: "⚠️兩點打橫排" }, { jp: "ツ", ro: "tsu", tip: "⚠️兩點由上往下" },
+            { jp: "ソ", ro: "so", tip: "⚠️一點一撇往下" }, { jp: "ン", ro: "n", tip: "⚠️一點一挑往上" },
+            { jp: "ガ", ro: "ga", tip: "カ加兩點變濁音" }, { jp: "パ", ro: "pa", tip: "ハ加圈半濁音" },
+            { jp: "キャ", ro: "kya", tip: "キ＋細ヤ＝拗音" }
+          ],
+          grammar: [
+            { formula: "易混淆片假名口訣：シ (shi) 橫排往上挑；ツ (tsu) 豎排往下撇", desc: "「ソ (so)」同「ン (n)」亦係同樣原理：ソ 往下撇，ン 往上挑。" }
+          ]
+        },
+        questions: [
+          { id: "k3_1", type: "mcq", tag: "易混淆片假名", prompt: "「シ」點讀？", audio: "シ", hint: "兩點打橫排", options: ["shi", "tsu", "so", "n"], answer: "shi", explain: "「シ」對應平假名「し」，讀 shi。" },
+          { id: "k3_2", type: "mcq", tag: "易混淆片假名", prompt: "「ツ」點讀？", audio: "ツ", hint: "上面兩點並排往下撇", options: ["tsu", "shi", "n", "so"], answer: "tsu", explain: "「ツ」對應平假名「つ」，讀 tsu。" },
+          { id: "k3_3", type: "mcq", tag: "外來語實戰", prompt: "「アニメ」係咩意思？", audio: "アニメ", hint: "a-ni-me", options: ["日本動畫", "咖啡店", "雪糕", "手機"], answer: "日本動畫", explain: "ア(a)＋ニ(ni)＋メ(me) ＝ Anime。" },
+          { id: "k3_4", type: "mcq", tag: "外來語實戰", prompt: "「グッズ」係咩意思？", audio: "グッズ", hint: "gu-t-su (Goods)", options: ["周邊商品", "折扣", "運費", "食物"], answer: "周邊商品", explain: "グ(gu)＋ッ(促音)＋ズ(zu) ＝ グッズ（周邊）。" }
+        ]
+      },
+      {
+        id: "N5_1", level: "N5", badge: "N5・第 1–5 課", book: "大家的日本語 初級上",
+        title: "判斷句、指示代名詞（これ・この）與移動方向",
+        summary: "《大家的日本語》第 1–5 課核心：自我介紹、物件指示與「へ/に」移動。",
+        teach: {
+          vocab: [
+            { jp: "だいがくせい", meaning: "大學生" }, { jp: "じしょ", meaning: "字典" },
+            { jp: "かばん", meaning: "手提包／書包" }, { jp: "いきます", meaning: "去（移動）" }
+          ],
+          grammar: [
+            { formula: "1. 名詞1 は 名詞2 です ／ じゃありません", desc: "「は」做主題助詞讀 wa。肯定用「です」，否定用「じゃありません」。" },
+            { formula: "2. これ・それ・あれ（單獨用）vs この・その・あの＋名詞", desc: "後面緊接名詞時，必須轉用「この＋名詞」（例如：このかばん＝這個書包）。" },
+            { formula: "3. 場所 ＋ へ 行きます（去某地）", desc: "移動方向助詞「へ」固定讀作 e。" }
+          ]
+        },
+        questions: [
+          {
+            id: "n5_1_1", type: "builder", tag: "第1課・肯定句",
+            zh: "我是大學生。", audio: "わたしはだいがくせいです。",
+            hint: "主題用「は」，句尾「です」",
+            answer: ["わたしは", "だいがくせい", "です。"], distractors: ["じゃありません。", "の", "も"],
+            explain: "「わたしは だいがくせい です」即「我是大學生」。"
+          },
+          {
+            id: "n5_1_2", type: "builder", tag: "第2課・修飾名詞",
+            zh: "這個手提包是我的。", audio: "このかばんはわたしのです。",
+            hint: "後面有「かばん」，要用「この」",
+            answer: ["この", "かばんは", "わたし", "の", "です。"], distractors: ["これ", "その", "じしょ"],
+            explain: "修飾名詞要用「この」，「わたしの」代表「我的」。"
+          },
+          {
+            id: "n5_1_3", type: "listen", tag: "👂 盲聽聽寫",
+            zh: "（聽聲拼出剛才聽到嘅日文句子！）", audio: "わたしはあしたとうきょうへいきます。",
+            hint: "提示：我明天去東京（あした＝明天）",
+            answer: ["わたしは", "あした", "とうきょうへ", "いきます。"], distractors: ["とうきょうを", "きます。", "で"],
+            explain: "原文：わたしは あした とうきょうへ いきます。（我明天去東京。）"
+          }
+        ]
+      },
+      {
+        id: "N5_2", level: "N5", badge: "N5・第 6–13 課", book: "大家的日本語 初級上",
+        title: "助詞「を・で・に」、形容詞變化與「〜たいです」",
+        summary: "分清動作場所「で」、對象「を」，掌握い形容詞與な形容詞規則。",
+        teach: {
+          vocab: [
+            { jp: "たべます", meaning: "食（動詞）" }, { jp: "のみます", meaning: "飲（動詞）" },
+            { jp: "おいしい", meaning: "好味（い形容詞）" }, { jp: "きれい（な）", meaning: "靚／乾淨（な形容詞）" },
+            { jp: "〜たいです", meaning: "想做（動詞ます形去ます＋たい）" }
+          ],
+          grammar: [
+            { formula: "1. 場所 で 動作 を します", desc: "動作發生地點用「で」，賓語用「を」(o)。" },
+            { formula: "2. い形容詞否定：去 い ＋ くないです", desc: "おいしい → おいしくないです（不好吃）。例外：いい → よくないです。" },
+            { formula: "3. 動詞ます形去ます ＋ たいです（想做某事）", desc: "行きます → 行きたいです（想去）。" }
+          ]
+        },
+        questions: [
+          {
+            id: "n5_2_1", type: "builder", tag: "第6課・場所與對象",
+            zh: "我在咖啡店喝咖啡。", audio: "わたしはカフェでコーヒーをのみます。",
+            hint: "地點用「で」，飲嘅對象用「を」",
+            answer: ["わたしは", "カフェで", "コーヒーを", "のみます。"], distractors: ["カフェに", "コーヒーが", "たべます。"],
+            explain: "進行動作嘅場所用「で」，賓語用「を」。"
+          },
+          {
+            id: "n5_2_2", type: "builder", tag: "第8課・い形容詞否定",
+            zh: "這間餐廳不好吃。", audio: "このレストランはおいしくないです。",
+            hint: "おいしい → おいしくないです",
+            answer: ["この", "レストランは", "おいしくない", "です。"], distractors: ["おいしいじゃありません", "これ", "きれい"],
+            explain: "い形容詞否定要將「い」改成「くない」。"
+          },
+          {
+            id: "n5_2_3", type: "builder", tag: "第13課・願望表現",
+            zh: "我想去日本。", audio: "わたしはにほんへいきたいです。",
+            hint: "行きます → 行きたいです",
+            answer: ["わたしは", "にほんへ", "いきたい", "です。"], distractors: ["いきます", "ほしい", "を"],
+            explain: "動詞去「ます」加「たいです」表示「想做某事」。"
+          }
+        ]
+      },
+      {
+        id: "N5_3", level: "N5", badge: "N5・第 14–25 課", book: "大家的日本語＋藍寶書N5",
+        title: "動詞「て形・ない形・辞書形・た形」總攻",
+        summary: "N5 考試最核心文法！請求、進行式、禁止、能力與條件句「〜たら」。",
+        teach: {
+          vocab: [
+            { jp: "かいてください", meaning: "請寫（て形＋ください）" },
+            { jp: "とらないでください", meaning: "請不要拍（ない形＋でください）" },
+            { jp: "ふったら", meaning: "如果落雨（た形＋ら）" }
+          ],
+          grammar: [
+            { formula: "1. て形 ＋ ください（請做）／ います（正在做）", desc: "書きます → 書いてください（請寫）。" },
+            { formula: "2. ない形 ＋ でください（請不要做）", desc: "撮ります → 撮らないでください（請不要拍照）。" },
+            { formula: "3. た形 ＋ ら（假定條件：如果〜）", desc: "降った＋ら ＝ 降ったら（如果落雨的話）。" }
+          ]
+        },
+        questions: [
+          {
+            id: "n5_3_1", type: "builder", tag: "第14課・て形請求",
+            zh: "請在這裡寫名字。", audio: "ここになまえをかいてください。",
+            hint: "書きます → 書いて",
+            answer: ["ここに", "なまえを", "かいて", "ください。"], distractors: ["ここで", "かきます", "の"],
+            explain: "「書く」嘅て形音變為「書いて」。"
+          },
+          {
+            id: "n5_3_2", type: "builder", tag: "第25課・條件〜たら",
+            zh: "如果明天下雨，我就不出門。", audio: "あしたあめがふったら、でかけません。",
+            hint: "降ります → 降った＋ら＝降ったら",
+            answer: ["あした", "あめが", "ふったら、", "でかけません。"], distractors: ["ふると、", "あめを", "でかけない。"],
+            explain: "「動詞た形＋ら」表示假定條件「如果〜」。"
+          },
+          {
+            id: "n5_3_3", type: "listen", tag: "👂 盲聽聽寫",
+            zh: "（聽聲拼出剛才聽到嘅請求句！）", audio: "ここでしゃしんをとらないでください。",
+            hint: "提示：請不要在這裡拍照",
+            answer: ["ここで", "しゃしんを", "とらないで", "ください。"], distractors: ["とって", "とりないで", "ここに"],
+            explain: "原文：ここで しゃしんを とらないで ください。"
+          }
+        ]
+      },
+      {
+        id: "N4_1", level: "N4", badge: "N4・第 26–38 課", book: "大家的日本語 初級下",
+        title: "可能形、意向形「〜ようと思う」與狀態「〜てある」",
+        summary: "《大家的日本語》初級 II 核心：表達能力、打算計劃與預先準備。",
+        teach: {
+          vocab: [
+            { jp: "はなせます", meaning: "識講／能講（可能形）" },
+            { jp: "りゅうがくしよう", meaning: "去留學吧（意向形）" },
+            { jp: "よやくしてあります", meaning: "已經預約好（他動詞て形＋ある）" }
+          ],
+          grammar: [
+            { formula: "1. 可能動詞前面嘅對象用「が」", desc: "日本語が 話せます（我識講日文）。" },
+            { formula: "2. 意向形 ＋ と 思っています（打算／計劃）", desc: "留学しようと思っています（我打算去留學）。" },
+            { formula: "3. 他動詞て形 ＋ あります（預先做好並維持狀態）", desc: "レストランは 予約してあります（餐廳已經訂好位）。" }
+          ]
+        },
+        questions: [
+          {
+            id: "n4_1_1", type: "builder", tag: "第27課・可能形",
+            zh: "我會說一點點日文。", audio: "わたしはにほんごがすこしはなせます。",
+            hint: "可能形前面嘅對象用「が」",
+            answer: ["わたしは", "にほんごが", "すこし", "はなせます。"], distractors: ["にほんごを", "はなします。", "よく"],
+            explain: "可能動詞「話せます」嘅對象用助詞「が」。"
+          },
+          {
+            id: "n4_1_2", type: "builder", tag: "第31課・意向形打算",
+            zh: "我打算明年去上海留學。", audio: "らいねんシャンハイへりゅうがくしようとおもっています。",
+            hint: "留学します → 留学しよう",
+            answer: ["らいねん", "シャンハイへ", "りゅうがくしようと", "おもっています。"], distractors: ["りゅうがくすると", "シャンハイを", "おもいます。"],
+            explain: "「意向形＋と思っています」表示持續嘅打算。"
+          }
+        ]
+      },
+      {
+        id: "N4_2", level: "N4", badge: "N4・第 39–50 課", book: "大家的日本語＋藍寶書N4",
+        title: "授受動詞（あげる・もらう・くれる）與尊他・謙讓敬語",
+        summary: "N4 必考難點：分清「別人幫我（〜てくれる）」與商業面試敬語。",
+        teach: {
+          vocab: [
+            { jp: "〜てくれました", meaning: "（別人）幫我做了〜" },
+            { jp: "いらっしゃいます", meaning: "在／去／來（尊他語）" },
+            { jp: "もうします", meaning: "叫做／說（謙讓語）" }
+          ],
+          grammar: [
+            { formula: "1. 別人 は 私に 〜てくれます（別人幫我做某事）", desc: "受益者係「我」或「我方」時，必須用「くれる」，絕唔可以用「あげる」。" },
+            { formula: "2. 謙讓語自我介紹：わたくしは 〇〇 と 申します", desc: "見工面試、大學交流自我介紹必用標準敬語。" }
+          ]
+        },
+        questions: [
+          {
+            id: "n4_2_1", type: "builder", tag: "第41課・授受表現",
+            zh: "男朋友幫我修理了電腦。", audio: "かれしがパソコンをなおしてくれました。",
+            hint: "別人幫「我」做事，用「〜てくれました」",
+            answer: ["かれしが", "パソコンを", "なおして", "くれました。"], distractors: ["あげました。", "もらいました。", "に"],
+            explain: "動作受益者係「我」時，必須使用「〜てくれる」。"
+          },
+          {
+            id: "n4_2_2", type: "builder", tag: "第50課・謙讓語自我介紹",
+            zh: "我姓許。（正式敬語）", audio: "わたくしはきょともうします。",
+            hint: "「〜と言います」嘅謙讓語係「〜と申します」",
+            answer: ["わたくしは", "きょと", "もうします。"], distractors: ["いいます。", "おっしゃいます。", "が"],
+            explain: "正式場合自我介紹用「〜と申します（もうします）」。"
+          }
+        ]
+      },
+      {
+        id: "N3_1", level: "N3", badge: "N3・核心文法", book: "藍寶書 N1–N5 文法詳解",
+        title: "被動形、使役被動（被迫做）與「おかげで／せいで」",
+        summary: "《藍寶書 N3》重點：由初級跨入中級必備語態變化與因果語氣。",
+        teach: {
+          vocab: [
+            { jp: "ふまれました", meaning: "被踩了（受害被動）" },
+            { jp: "またされました", meaning: "被迫等了好耐（使役被動）" },
+            { jp: "〜おかげで", meaning: "多虧了〜（正面感謝）" },
+            { jp: "〜せいで", meaning: "都怪〜（負面責怪）" }
+          ],
+          grammar: [
+            { formula: "1. 受害被動：〜を 〜られる", desc: "電車で 足を 踏まれました（喺電車度被人踩親隻腳）。" },
+            { formula: "2. 使役被動（被迫做）：〜させられる / 五段縮約 〜される", desc: "病院で 2時間も 待たされました（喺醫院被迫等咗成兩個鐘）。" },
+            { formula: "3. 〜おかげで（好結果）vs 〜せいで（壞結果）", desc: "「みんなのおかげで成功した（多虧大家成功咗）」；「雨のせいで遅れた（怪落雨遲到）」。" }
+          ]
+        },
+        questions: [
+          {
+            id: "n3_1_1", type: "builder", tag: "藍寶書N3・受害被動",
+            zh: "我在電車裡被人踩了腳。", audio: "でんしゃのなかであしをふまれました。",
+            hint: "踏みます → 踏まれました",
+            answer: ["でんしゃのなかで", "あしを", "ふまれました。"], distractors: ["ふみました。", "あしが", "ふませました。"],
+            explain: "遭受不愉快事情嘅受害被動句：「〜を〜られる」。"
+          },
+          {
+            id: "n3_1_2", type: "builder", tag: "藍寶書N3・因果辨析",
+            zh: "多虧了大家的幫忙，專案順利成功了。", audio: "みんなのおかげでプロジェクトがせいこうしました。",
+            hint: "正面感謝原因用「〜おかげで」",
+            answer: ["みんなの", "おかげで", "プロジェクトが", "せいこうしました。"], distractors: ["せいで", "ために", "を"],
+            explain: "「〜おかげで」用於帶來好結果嘅感謝；壞結果先用「〜せいで」。"
+          }
+        ]
+      },
+      {
+        id: "N2_1", level: "N2", badge: "N2・文法＋詞彙", book: "藍寶書・紅寶書・TRY! N2",
+        title: "中級核心句型與《紅寶書 N2》高頻詞彙",
+        summary: "精選《藍寶書 N2》與《TRY! N2》高頻考點：「〜をきっかけに」、「〜にもかかわらず」、「〜に違いない」。",
+        teach: {
+          vocab: [
+            { jp: "きっかけ（契機）", meaning: "契機、開端（紅寶書 N2 核心名詞）" },
+            { jp: "傾向（けいこう）", meaning: "傾向、趨勢（紅寶書 N2 音讀詞）" },
+            { jp: "把握（はあく）", meaning: "掌握、理解（紅寶書 N2 動詞）" },
+            { jp: "〜にもかかわらず", meaning: "儘管〜卻〜（藍寶書 N2）" }
+          ],
+          grammar: [
+            { formula: "1. 名詞 ＋ をきっかけに（以〜為契機）", desc: "《TRY! N2》高頻：アニメをきっかけに日本語を勉強し始めた（以動畫為契機開始學日文）。" },
+            { formula: "2. 名詞／普通形 ＋ にもかかわらず（儘管〜卻〜）", desc: "《藍寶書 N2》：大雨にもかかわらず、イベントは予定通り行われた（儘管落大雨，活動照常舉行）。" },
+            { formula: "3. 普通形 ＋ に違いない（肯定／無疑是〜）", desc: "根據客觀線索作出十足把握嘅推斷。" }
+          ]
+        },
+        questions: [
+          {
+            id: "n2_1_1", type: "builder", tag: "TRY! N2・契機表現",
+            zh: "我以看日本動畫為契機開始學習日文。", audio: "にほんのアニメをきっかけににほんごのべんきょうをはじめました。",
+            hint: "名詞＋をきっかけに",
+            answer: ["にほんのアニメを", "きっかけに", "にほんごのべんきょうを", "はじめました。"], distractors: ["おかげで", "をはじめ", "によって"],
+            explain: "「〜をきっかけに」表示「以〜為契機展開新行動」。"
+          },
+          {
+            id: "n2_1_2", type: "mcq", tag: "紅寶書N2・漢字讀音",
+            prompt: "《紅寶書 N2》高頻詞「傾向」嘅正確讀音係？",
+            audio: "けいこう",
+            hint: "長音注意：kei-kou",
+            options: ["けいこう", "けこう", "きょうこう", "けいごう"],
+            answer: "けいこう",
+            explain: "「傾向（けいこう）」兩個字都係長音，讀 kei-kou。"
+          },
+          {
+            id: "n2_1_3", type: "mcq", tag: "藍寶書N2・推斷語氣",
+            prompt: "「鍵がかかっているから、彼はもう帰った＿＿＿＿。」",
+            audio: "かぎがかかっているから、かれはもうかえったにちがいない。",
+            hint: "鎖咗門，有明確根據下作出肯定推斷",
+            options: ["に違いない", "わけではない", "おそれがある", "ものだ"],
+            answer: "に違いない",
+            explain: "「〜に違いない」表示根據線索有十足把握推斷「肯定係〜」。"
+          }
+        ]
+      },
+      {
+        id: "N1_1", level: "N1", badge: "N1・終極冲刺", book: "綠寶書・考前對策・完全掌握",
+        title: "N1 綠寶書高階詞彙與《完全掌握》核心文法",
+        summary: "整合《無敵綠寶書 N1》、《考前對策》與《完全掌握 1級》最高頻必考點。",
+        teach: {
+          vocab: [
+            { jp: "余儀なくされる（よぎなくされる）", meaning: "被迫無奈地〜（完全掌握 1級）" },
+            { jp: "いかんによっては", meaning: "視乎〜的情況而定（藍寶書 N1）" },
+            { jp: "網羅（もうら）", meaning: "網羅、全面涵蓋（無敵綠寶書 N1）" },
+            { jp: "妥協（だきょう）", meaning: "妥協、讓步（無敵綠寶書 N1）" }
+          ],
+          grammar: [
+            { formula: "1. 名詞 ＋ を余儀なくされる（被迫無奈採取某行動）", desc: "《完全掌握 1級》必考：台風の接近により、イベントは中止を余儀なくされた（因颱風接近，活動被迫中止）。" },
+            { formula: "2. 名詞 ＋ いかんでは ／ いかんによっては（視乎〜而定）", desc: "《藍寶書 N1》：試験の結果いかんによっては、留学できるかどうかが決まる。" }
+          ]
+        },
+        questions: [
+          {
+            id: "n1_1_1", type: "builder", tag: "完全掌握1級・高階文法",
+            zh: "由於颱風接近，活動被迫中止。", audio: "たいふうのせっきんにより、イベントはちゅうしをよぎなくされた。",
+            hint: "中止＋を余儀なくされた",
+            answer: ["たいふうのせっきんにより、", "イベントは", "ちゅうしを", "よぎなくされた。"], distractors: ["ちゅうしに", "するようになった。", "おかげで、"],
+            explain: "「〜を余儀なくされる」意指「情勢所迫不得不〜」。"
+          },
+          {
+            id: "n1_1_2", type: "mcq", tag: "無敵綠寶書N1・漢字讀音",
+            prompt: "《無敵綠寶書 N1》高頻詞「網羅（全面涵蓋）」嘅正確讀音係？",
+            audio: "もうら",
+            hint: "「網」音讀讀作 もう",
+            options: ["もうら", "あみら", "ぼうら", "もうろ"],
+            answer: "もうら",
+            explain: "「網羅（もうら）」讀作 mou-ra，意指全面收錄涵蓋。"
+          },
+          {
+            id: "n1_1_3", type: "mcq", tag: "藍寶書N1・條件取決",
+            prompt: "「試験の結果＿＿＿＿、留学できるかどうかが決まる。」",
+            audio: "しけんのけっかいかんによっては、りゅうがくできるかどうかがきまる。",
+            hint: "視乎考試結果如何而定",
+            options: ["いかんでは", "を皮切りに", "ともあろう", "ずくめで"],
+            answer: "いかんでは",
+            explain: "「名詞＋いかんでは／いかんによっては」即「視乎〜而定」。"
+          }
+        ]
+      }
+    ];
+
+    const SESSION_KEY = "sakura_jp_active_user";
+    const LOCAL_USERS_KEY = "sakura_jp_local_users_db";
+
+    let currentUser = null;
+    let state = {
+      currentTab: "KANA",
+      completed: [],
+      wrongs: {},
+      streak: 0,
+      lastDate: null,
+      xp: 0,
+      qCount: 10
+    };
+
+    let activeCourse = null;
+    let activeMode = "course";
+    let queue = [];
+    let curQ = null;
+    let pickedOpt = null;
+    let pickedWords = [];
+    let poolWords = [];
+    let hearts = 5;
+    let totalQ = 0;
+    let solvedQ = 0;
+    let checked = false;
+
+    const hasCloud = () => Boolean(DEFAULT_SB_URL && DEFAULT_SB_KEY);
+
+    window.addEventListener("DOMContentLoaded", async () => {
+      document.getElementById("cloud-status-badge").textContent = hasCloud()
+        ? "☁️ 雲端跨裝置同步已連接"
+        : "📱 目前為單機儲存模式（未填入雲端 Key）";
+
+      const savedUser = localStorage.getItem(SESSION_KEY);
+      if (savedUser) {
+        currentUser = savedUser;
+        await loadUserData(currentUser);
+        enterApp();
+      }
+    });
+
+    async function handleLogin() {
+      const u = document.getElementById("auth-user").value.trim().toLowerCase();
+      const p = document.getElementById("auth-pass").value.trim();
+      const msgEl = document.getElementById("auth-msg");
+      const btn = document.getElementById("auth-submit-btn");
+
+      if (!u || !p) {
+        msgEl.textContent = "請輸入帳號名同密碼！";
+        msgEl.classList.remove("hidden");
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = "正在驗證帳號...";
+      msgEl.classList.add("hidden");
+
+      try {
+        if (hasCloud()) {
+          const url = `${DEFAULT_SB_URL.replace(/\/$/, "")}/rest/v1/jp_users?username=eq.${encodeURIComponent(u)}&select=*`;
+          const res = await fetch(url, {
+            headers: { apikey: DEFAULT_SB_KEY, Authorization: `Bearer ${DEFAULT_SB_KEY}` }
+          });
+          const rows = await res.json();
+
+          if (rows && rows.length > 0) {
+            if (rows[0].password !== p) {
+              throw new Error("密碼唔正確，請再試一次！");
+            }
+            state = { ...state, ...(rows[0].progress || {}) };
+          } else {
+            await fetch(`${DEFAULT_SB_URL.replace(/\/$/, "")}/rest/v1/jp_users`, {
+              method: "POST",
+              headers: {
+                apikey: DEFAULT_SB_KEY,
+                Authorization: `Bearer ${DEFAULT_SB_KEY}`,
+                "Content-Type": "application/json",
+                Prefer: "return=minimal"
+              },
+              body: JSON.stringify({ username: u, password: p, progress: state })
+            });
+          }
+        } else {
+          const db = JSON.parse(localStorage.getItem(LOCAL_USERS_KEY) || "{}");
+          if (db[u]) {
+            if (db[u].password !== p) throw new Error("密碼唔正確，請再試一次！");
+            state = { ...state, ...(db[u].progress || {}) };
+          } else {
+            db[u] = { password: p, progress: state };
+            localStorage.setItem(LOCAL_USERS_KEY, JSON.stringify(db));
+          }
+        }
+
+        currentUser = u;
+        localStorage.setItem(SESSION_KEY, u);
+        enterApp();
+      } catch (err) {
+        msgEl.textContent = err.message || "登入失敗，請檢查網絡連線。";
+        msgEl.classList.remove("hidden");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "✨ 登入 / 註冊開始學習";
+      }
+    }
+
+    async function loadUserData(username) {
+      if (hasCloud()) {
+        try {
+          const url = `${DEFAULT_SB_URL.replace(/\/$/, "")}/rest/v1/jp_users?username=eq.${encodeURIComponent(username)}&select=*`;
+          const res = await fetch(url, {
+            headers: { apikey: DEFAULT_SB_KEY, Authorization: `Bearer ${DEFAULT_SB_KEY}` }
+          });
+          const rows = await res.json();
+          if (rows && rows.length > 0 && rows[0].progress) {
+            state = { ...state, ...rows[0].progress };
+          }
+        } catch (e) {}
+      } else {
+        const db = JSON.parse(localStorage.getItem(LOCAL_USERS_KEY) || "{}");
+        if (db[username] && db[username].progress) {
+          state = { ...state, ...db[username].progress };
+        }
+      }
+    }
+
+    async function saveState() {
+      if (!currentUser) return;
+      const db = JSON.parse(localStorage.getItem(LOCAL_USERS_KEY) || "{}");
+      if (!db[currentUser]) db[currentUser] = { password: "", progress: {} };
+      db[currentUser].progress = state;
+      localStorage.setItem(LOCAL_USERS_KEY, JSON.stringify(db));
+
+      if (hasCloud()) {
+        try {
+          const url = `${DEFAULT_SB_URL.replace(/\/$/, "")}/rest/v1/jp_users?username=eq.${encodeURIComponent(currentUser)}`;
+          await fetch(url, {
+            method: "PATCH",
+            headers: {
+              apikey: DEFAULT_SB_KEY,
+              Authorization: `Bearer ${DEFAULT_SB_KEY}`,
+              "Content-Type": "application/json",
+              Prefer: "return=minimal"
+            },
+            body: JSON.stringify({ progress: state })
+          });
+        } catch (e) {}
+      }
+    }
+
+    function enterApp() {
+      document.getElementById("view-auth").classList.add("hidden");
+      document.getElementById("main-header").classList.remove("hidden");
+      document.getElementById("view-home").classList.remove("hidden");
+      document.getElementById("ui-username").textContent = currentUser;
+      document.getElementById("ui-qcount").value = String(state.qCount || 10);
+      renderHome();
+    }
+
+    function logout() {
+      localStorage.removeItem(SESSION_KEY);
+      currentUser = null;
+      state = { currentTab: "KANA", completed: [], wrongs: {}, streak: 0, lastDate: null, xp: 0, qCount: 10 };
+      document.getElementById("main-header").classList.add("hidden");
+      document.getElementById("view-home").classList.add("hidden");
+      document.getElementById("view-teach").classList.add("hidden");
+      document.getElementById("view-quiz").classList.add("hidden");
+      document.getElementById("view-auth").classList.remove("hidden");
+    }
+
+    function updateQCount(val) {
+      state.qCount = parseInt(val, 10);
+      saveState();
+    }
+
+    function getRankStatus() {
+      for (let i = 0; i < LEVELS.length; i++) {
+        const lvl = LEVELS[i];
+        const coursesInLvl = COURSE_DB.filter(c => c.level === lvl.id);
+        const doneInLvl = coursesInLvl.filter(c => state.completed.includes(c.id)).length;
+        if (doneInLvl < coursesInLvl.length) {
+          const nextLvl = LEVELS[i + 1] ? LEVELS[i + 1].name : "全級別制霸大師 👑";
+          return {
+            current: lvl,
+            nextName: nextLvl,
+            done: doneInLvl,
+            total: coursesInLvl.length,
+            remaining: coursesInLvl.length - doneInLvl,
+            pct: Math.round((doneInLvl / coursesInLvl.length) * 100),
+            isMax: false
+          };
+        }
+      }
+      const last = LEVELS[LEVELS.length - 1];
+      const totalLast = COURSE_DB.filter(c => c.level === last.id).length;
+      return {
+        current: last,
+        nextName: "已達成最高 N1 榮譽！",
+        done: totalLast,
+        total: totalLast,
+        remaining: 0,
+        pct: 100,
+        isMax: true
+      };
+    }
+
+    function renderHome() {
+      document.getElementById("ui-streak").textContent = state.streak;
+      document.getElementById("ui-xp").textContent = state.xp;
+
+      const rank = getRankStatus();
+      document.getElementById("ui-rank-badge").textContent = `${rank.current.icon} 目前等級：${rank.current.name}`;
+      document.getElementById("ui-next-goal-title").textContent = rank.isMax
+        ? "🎉 恭喜！你已經完成晒所有 Level 課程！"
+        : `仲差 ${rank.remaining} 課就可以升上【${rank.nextName}】！`;
+      document.getElementById("ui-progress-label").textContent = `${rank.current.short} 升級進度：已完成 ${rank.done} / ${rank.total} 課`;
+      document.getElementById("ui-progress-pct").textContent = `${rank.pct}%`;
+      document.getElementById("ui-rank-bar").style.width = `${rank.pct}%`;
+      document.getElementById("ui-overall-progress").textContent = `全課程總進度：已完成 ${state.completed.length} / ${COURSE_DB.length} 課`;
+
+      const wrongIds = Object.keys(state.wrongs);
+      const wb = document.getElementById("wrong-banner");
+      if (wrongIds.length > 0) {
+        wb.classList.remove("hidden");
+        document.getElementById("wrong-num").textContent = wrongIds.length;
+      } else {
+        wb.classList.add("hidden");
+      }
+
+      const tabsEl = document.getElementById("level-tabs");
+      tabsEl.innerHTML = "";
+      LEVELS.forEach(lvl => {
+        const list = COURSE_DB.filter(c => c.level === lvl.id);
+        const done = list.filter(c => state.completed.includes(c.id)).length;
+        const isAllDone = done === list.length && list.length > 0;
+        const isSel = lvl.id === state.currentTab;
+
+        const b = document.createElement("button");
+        if (isSel) {
+          b.className = "btn-3d btn-pink py-2 px-1.5 text-[11px] text-center leading-tight";
+        } else if (isAllDone) {
+          b.className = "btn-3d btn-mint py-2 px-1.5 text-[11px] text-center leading-tight";
+        } else {
+          b.className = "btn-3d btn-white py-2 px-1.5 text-[11px] text-center leading-tight";
+        }
+        b.innerHTML = `<div>${lvl.icon} ${lvl.short}</div><div class="text-[10px] opacity-85">(${done}/${list.length})</div>`;
+        b.onclick = () => {
+          state.currentTab = lvl.id;
+          saveState();
+          renderHome();
+        };
+        tabsEl.appendChild(b);
+      });
+
+      const activeLvl = LEVELS.find(l => l.id === state.currentTab) || LEVELS[0];
+      document.getElementById("ui-tab-desc").textContent = activeLvl.desc;
+
+      const listEl = document.getElementById("lesson-list");
+      listEl.innerHTML = "";
+      const courses = COURSE_DB.filter(c => c.level === state.currentTab);
+
+      courses.forEach(c => {
+        const isDone = state.completed.includes(c.id);
+        const card = document.createElement("div");
+        card.className = "cute-card p-5 flex flex-col justify-between gap-4";
+        card.innerHTML = `
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-xs font-bold px-2.5 py-1 rounded-full ${isDone ? "bg-emerald-100 text-emerald-700" : "bg-pink-100 text-pink-600"}">
+                ${c.badge}
+              </span>
+              <span class="text-[11px] font-bold text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full">${c.book}</span>
+            </div>
+            <h3 class="text-lg font-extrabold text-gray-800 pt-1">${c.title}</h3>
+            <p class="text-xs text-gray-500 leading-relaxed">${c.summary}</p>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="openTeach('${c.id}')" class="btn-3d btn-cream flex-1 py-2.5 text-xs">📖 睇教學</button>
+            <button onclick="directStart('${c.id}')" class="btn-3d ${isDone ? "btn-mint" : "btn-pink"} flex-1 py-2.5 text-xs">
+              ${isDone ? "✅ 再刷一局" : "🎮 直接做題"}
+            </button>
+          </div>
+        `;
+        listEl.appendChild(card);
+      });
+    }
+
+    function goHome() {
+      window.speechSynthesis.cancel();
+      document.getElementById("view-teach").classList.add("hidden");
+      document.getElementById("view-quiz").classList.add("hidden");
+      document.getElementById("view-home").classList.remove("hidden");
+      renderHome();
+    }
+
+    function buildTeachHTML(course) {
+      let html = "";
+      if (course.teach.kanaGrid) {
+        html += `<div class="space-y-2">
+          <p class="text-xs font-extrabold text-pink-500">🔊 點擊卡片聽真人發音：</p>
+          <div class="grid grid-cols-3 sm:grid-cols-5 gap-2">
+            ${course.teach.kanaGrid.map(k => `
+              <button onclick="speak('${k.jp}')" class="btn-3d btn-white p-2.5 text-center hover:border-pink-300">
+                <div class="text-2xl font-extrabold text-gray-800">${k.jp}</div>
+                <div class="text-xs font-bold text-pink-500">${k.ro}</div>
+                <div class="text-[10px] text-gray-400 mt-0.5">${k.tip}</div>
+              </button>
+            `).join("")}
+          </div>
+        </div>`;
+      }
+      if (course.teach.vocab) {
+        html += `<div class="space-y-2">
+          <p class="text-xs font-extrabold text-pink-500">📝 本課核心詞彙（撳落去聽讀音）：</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            ${course.teach.vocab.map(v => `
+              <button onclick="speak('${v.jp.split("（")[0]}')" class="btn-3d btn-white p-3 text-left flex items-center justify-between">
+                <div>
+                  <div class="font-extrabold text-sm text-gray-800">${v.jp}</div>
+                  <div class="text-xs text-gray-500">${v.meaning}</div>
+                </div>
+                <span class="text-base">🔊</span>
+              </button>
+            `).join("")}
+          </div>
+        </div>`;
+      }
+      if (course.teach.grammar) {
+        html += `<div class="space-y-2.5">
+          <p class="text-xs font-extrabold text-pink-500">💡 重點文法精講：</p>
+          ${course.teach.grammar.map(g => `
+            <div class="bg-pink-50/70 border border-pink-200 rounded-2xl p-3.5 space-y-1">
+              <p class="font-extrabold text-sm text-pink-700">${g.formula}</p>
+              <p class="text-xs text-gray-600 leading-relaxed">${g.desc}</p>
+            </div>
+          `).join("")}
+        </div>`;
+      }
+      return html;
+    }
+
+    function openTeach(courseId) {
+      const c = COURSE_DB.find(x => x.id === courseId);
+      if (!c) return;
+      activeCourse = c;
+      document.getElementById("teach-badge").textContent = c.badge;
+      document.getElementById("teach-book").textContent = `📚 ${c.book}`;
+      document.getElementById("teach-title").textContent = c.title;
+      document.getElementById("teach-summary").textContent = c.summary;
+      document.getElementById("teach-content").innerHTML = buildTeachHTML(c);
+
+      document.getElementById("view-home").classList.add("hidden");
+      document.getElementById("view-teach").classList.remove("hidden");
+      window.scrollTo(0, 0);
+    }
+
+    function openQuickNote() {
+      if (!activeCourse) return;
+      document.getElementById("modal-teach-body").innerHTML = buildTeachHTML(activeCourse);
+      document.getElementById("note-modal").classList.remove("hidden");
+    }
+
+    function startQuizFromTeach() {
+      if (activeCourse) directStart(activeCourse.id);
+    }
+
+    function directStart(courseId) {
+      const c = COURSE_DB.find(x => x.id === courseId);
+      if (!c) return;
+      activeCourse = c;
+      activeMode = "course";
+      let list = [...c.questions];
+      if (state.qCount < list.length) {
+        list = list.sort(() => Math.random() - 0.5).slice(0, state.qCount);
+      }
+      beginSession(list);
+    }
+
+    function startWrongQuiz() {
+      const ids = Object.keys(state.wrongs);
+      const all = COURSE_DB.flatMap(c => c.questions);
+      const list = all.filter(q => ids.includes(q.id));
+      if (list.length === 0) return;
+      activeCourse = null;
+      activeMode = "wrong";
+      beginSession(list);
+    }
+
+    function beginSession(list) {
+      queue = list.map(q => ({ ...q, retry: false }));
+      totalQ = queue.length;
+      solvedQ = 0;
+      hearts = 5;
+
+      document.getElementById("view-home").classList.add("hidden");
+      document.getElementById("view-teach").classList.add("hidden");
+      document.getElementById("view-quiz").classList.remove("hidden");
+      document.getElementById("quiz-done").classList.add("hidden");
+      document.getElementById("quiz-body").classList.remove("hidden");
+      document.getElementById("quiz-footer").classList.remove("hidden");
+      document.getElementById("quiz-hearts").textContent = hearts;
+      nextQ();
+    }
+
+    function replayCurrent() {
+      if (activeMode === "course" && activeCourse) directStart(activeCourse.id);
+      else startWrongQuiz();
+    }
+
+    function speak(txt) {
+      if (!("speechSynthesis" in window) || !txt) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(txt);
+      u.lang = "ja-JP";
+      u.rate = 0.88;
+      window.speechSynthesis.speak(u);
+    }
+
+    function speakCurrent() {
+      if (curQ && curQ.audio) speak(curQ.audio);
+    }
+
+    function nextQ() {
+      if (queue.length === 0) {
+        finishAll();
+        return;
+      }
+      curQ = queue.shift();
+      pickedOpt = null;
+      pickedWords = [];
+      checked = false;
+
+      document.getElementById("quiz-bar").style.width = `${(solvedQ / totalQ) * 100}%`;
+      document.getElementById("q-tag").textContent = curQ.tag;
+      document.getElementById("q-retry").classList.toggle("hidden", !curQ.retry);
+      document.getElementById("q-main-text").textContent = curQ.type === "mcq" ? curQ.prompt : curQ.zh;
+      document.getElementById("q-sub-hint").textContent = `💡 ${curQ.hint}`;
+
+      document.getElementById("quiz-footer").className = "bg-white border-t-2 border-pink-100 p-4";
+      document.getElementById("fb-emoji").classList.add("hidden");
+      document.getElementById("fb-head").textContent = "";
+      document.getElementById("fb-note").textContent = "";
+      const btn = document.getElementById("footer-btn");
+      btn.textContent = "檢查答案";
+      btn.disabled = true;
+      btn.className = "btn-3d w-full sm:w-44 py-3.5 text-base bg-gray-200 text-gray-400 cursor-not-allowed";
+
+      if (curQ.type === "mcq") {
+        document.getElementById("q-ask").textContent = "請揀出正確答案：";
+        document.getElementById("area-mcq").classList.remove("hidden");
+        document.getElementById("area-builder").classList.add("hidden");
+        speakCurrent();
+        drawMcq();
+      } else {
+        document.getElementById("q-ask").textContent = curQ.type === "listen"
+          ? "👂 撳喇叭聽日文原聲，拼返成句出嚟："
+          : "撳下面嘅日文詞塊拼出句子：";
+        document.getElementById("area-mcq").classList.add("hidden");
+        document.getElementById("area-builder").classList.remove("hidden");
+        if (curQ.type === "listen") speakCurrent();
+        poolWords = [...curQ.answer, ...curQ.distractors]
+          .map((t, i) => ({ id: i, text: t, used: false }))
+          .sort(() => Math.random() - 0.5);
+        drawBuilder();
+      }
+    }
+
+    function drawMcq() {
+      const box = document.getElementById("area-mcq");
+      box.innerHTML = "";
+      [...curQ.options].sort(() => Math.random() - 0.5).forEach(opt => {
+        const b = document.createElement("button");
+        b.className = "btn-3d btn-white p-4 text-lg font-extrabold";
+        b.textContent = opt;
+        b.onclick = () => {
+          if (checked) return;
+          pickedOpt = opt;
+          document.querySelectorAll("#area-mcq button").forEach(x => x.className = "btn-3d btn-white p-4 text-lg font-extrabold");
+          b.className = "btn-3d btn-cream p-4 text-lg font-extrabold !border-pink-400 !text-pink-600";
+          activateCheckBtn();
+        };
+        box.appendChild(b);
+      });
+    }
+
+    function drawBuilder() {
+      const slots = document.getElementById("slot-box");
+      const bank = document.getElementById("bank-box");
+      slots.innerHTML = "";
+      bank.innerHTML = "";
+
+      if (pickedWords.length === 0) {
+        slots.innerHTML = `<span class="text-xs text-gray-400 px-2">點擊下方詞塊組成日文句子...</span>`;
+      } else {
+        pickedWords.forEach((w, idx) => {
+          const b = document.createElement("button");
+          b.className = "btn-3d btn-cream px-3.5 py-2 text-base";
+          b.textContent = w.text;
+          b.disabled = checked;
+          b.onclick = () => {
+            w.used = false;
+            pickedWords.splice(idx, 1);
+            drawBuilder();
+          };
+          slots.appendChild(b);
+        });
+      }
+
+      poolWords.forEach(w => {
+        const b = document.createElement("button");
+        b.className = w.used
+          ? "px-3.5 py-2 rounded-2xl bg-gray-100 text-transparent select-none text-base font-bold"
+          : "btn-3d btn-white px-3.5 py-2 text-base";
+        b.textContent = w.text;
+        b.disabled = w.used || checked;
+        b.onclick = () => {
+          speak(w.text);
+          w.used = true;
+          pickedWords.push(w);
+          drawBuilder();
+        };
+        bank.appendChild(b);
+      });
+
+      if (!checked) {
+        if (pickedWords.length > 0) activateCheckBtn();
+        else {
+          const btn = document.getElementById("footer-btn");
+          btn.disabled = true;
+          btn.className = "btn-3d w-full sm:w-44 py-3.5 text-base bg-gray-200 text-gray-400 cursor-not-allowed";
+        }
+      }
+    }
+
+    function activateCheckBtn() {
+      const btn = document.getElementById("footer-btn");
+      btn.disabled = false;
+      btn.className = "btn-3d btn-pink w-full sm:w-44 py-3.5 text-base cursor-pointer";
+    }
+
+    function onFooterClick() {
+      if (!checked) checkNow();
+      else nextQ();
+    }
+
+    async function checkNow() {
+      checked = true;
+      let ok = false;
+      let rightStr = "";
+
+      if (curQ.type === "mcq") {
+        ok = pickedOpt === curQ.answer;
+        rightStr = curQ.answer;
+      } else {
+        rightStr = curQ.answer.join("");
+        ok = pickedWords.map(w => w.text).join("") === rightStr;
+        drawBuilder();
+      }
+
+      speakCurrent();
+
+      const footer = document.getElementById("quiz-footer");
+      const emoji = document.getElementById("fb-emoji");
+      const head = document.getElementById("fb-head");
+      const note = document.getElementById("fb-note");
+      const btn = document.getElementById("footer-btn");
+      emoji.classList.remove("hidden");
+
+      if (ok) {
+        if (!curQ.retry) solvedQ++;
+        if (state.wrongs[curQ.id]) {
+          state.wrongs[curQ.id] -= 1;
+          if (state.wrongs[curQ.id] <= 0) delete state.wrongs[curQ.id];
+        }
+        footer.className = "bg-emerald-50 border-t-2 border-emerald-200 p-4";
+        emoji.textContent = "🥳";
+        head.textContent = "答啱咗！好叻女！";
+        head.className = "font-extrabold text-base text-emerald-700";
+        note.textContent = curQ.explain;
+        btn.textContent = "下一題";
+        btn.className = "btn-3d btn-mint w-full sm:w-44 py-3.5 text-base cursor-pointer";
+      } else {
+        hearts = Math.max(0, hearts - 1);
+        document.getElementById("quiz-hearts").textContent = hearts;
+        document.getElementById("quiz-body").classList.add("shake");
+        setTimeout(() => document.getElementById("quiz-body").classList.remove("shake"), 350);
+
+        state.wrongs[curQ.id] = 2;
+        queue.push({ ...curQ, retry: true });
+
+        footer.className = "bg-rose-50 border-t-2 border-rose-200 p-4";
+        emoji.textContent = "🐰";
+        head.textContent = `正確答案：${rightStr}`;
+        head.className = "font-extrabold text-base text-rose-700";
+        note.textContent = curQ.explain;
+        btn.textContent = "記住啦，繼續";
+        btn.className = "btn-3d btn-pink w-full sm:w-44 py-3.5 text-base cursor-pointer";
+      }
+      await saveState();
+    }
+
+    async function finishAll() {
+      document.getElementById("quiz-bar").style.width = "100%";
+      document.getElementById("quiz-body").classList.add("hidden");
+      document.getElementById("quiz-footer").classList.add("hidden");
+      document.getElementById("quiz-done").classList.remove("hidden");
+
+      const gain = solvedQ * 10;
+      state.xp += gain;
+      if (activeMode === "course" && activeCourse && !state.completed.includes(activeCourse.id)) {
+        state.completed.push(activeCourse.id);
+      }
+
+      const today = new Date().toISOString().split("T")[0];
+      if (state.lastDate !== today) {
+        const yest = new Date(Date.now() - 86400000).toISOString().split("T")[0];
+        state.streak = state.lastDate === yest ? state.streak + 1 : 1;
+        state.lastDate = today;
+      }
+
+      const rank = getRankStatus();
+      document.getElementById("done-msg").textContent = `完成 ${solvedQ} 題，賺到 +${gain} XP！連續學習 ${state.streak} 日啦～`;
+      document.getElementById("done-rank-tip").textContent = rank.isMax
+        ? "👑 你已經達成全課程最高等級！"
+        : `📊 目前升級進度：${rank.done}/${rank.total} 課（仲差 ${rank.remaining} 課升上 ${rank.nextName}）`;
+
+      await saveState();
+    }
+  </script>
+</body>
+</html>
